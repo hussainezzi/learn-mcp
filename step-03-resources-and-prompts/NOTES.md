@@ -133,4 +133,4 @@ Practice:
 6B
 ## Reflection
 
-i came to know  , that some times claude doesnt do , what we expect. the inspect mcp is the way we can test the workflow. Also came to know that we can use the resources also in the prompt
+i came to know  , that some times claude doesnt do , what we expect. the inspect mcp is the way we can test the workflow. Also came to know that we can use the resources also in the prompt. The hard part was to figure out that it was not my app not accepting the resoucres, it was claude not letting me add those. What i want to learn next is to get to know what each of these apps like claude and chatgpt  ,break when they update the apps
