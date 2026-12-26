@@ -18,8 +18,14 @@ export default defineConfig({
       }),
       // Secrets: values come from .dev.vars locally and from Cloudflare secrets in production.
       BETTER_AUTH_SECRET: bindings.secret(),
-      // Temporary: the step-06 Neon branch, until the server moves to Hyperdrive (instruction 3).
-      DATABASE_URL: bindings.secret(),
+      // Postgres through Hyperdrive: a pool of connections to the step-06 Neon branch, as the
+      // least-privilege stockroom_app role, with query caching off (created with cf hyperdrive create).
+      HYPERDRIVE: bindings.hyperdrive({
+        id: "7c467eef4ef4485390717dac11e4ec82", // the Hyperdrive config's ID (not a secret)
+        // Local `cf dev` connects straight to the step-06-dev branch instead. The string holds a
+        // password, so it comes from the environment (HYPERDRIVE_LOCAL_URL), never from this file.
+        dev: { connectionString: process.env.HYPERDRIVE_LOCAL_URL },
+      }),
     },
   },
 });

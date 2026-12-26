@@ -12,11 +12,15 @@ export default defineConfig({
     cloudflareTest({
       config: true, // reads cloudflare.config.ts
       miniflare: {
+        // The Worker's HYPERDRIVE binding, in tests: the Docker Postgres as the least-privilege
+        // stockroom_app role, so the tools run with exactly the rights they have in production.
+        hyperdrives: { HYPERDRIVE: TEST_DB.connectorUrl() },
         bindings: {
           TEST_MIGRATIONS: migrations,
           // Test-only values: the tests call the Worker at https://example.com.
           BETTER_AUTH_URL: "https://example.com",
           BETTER_AUTH_SECRET: "test-secret-only-for-vitest-0123456789abcdef",
+          // The superuser on the same database, for test setup and checks (it skips row-level security).
           DATABASE_URL: TEST_DB.url("app"),
           RUNNER_DATABASE_URL: TEST_DB.url("runner"),
           // The real migration files, read here in Node, for the runner tests inside the Worker.

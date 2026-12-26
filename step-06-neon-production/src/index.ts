@@ -34,7 +34,7 @@ function buildServer(ctx: McpRequestContext): McpServer {
   const server = new McpServer({ name: "learn-mcp-step-06", version: "0.6.0" });
   registerAdminTools(server, identity, loadMembers);
   // The company comes from the verified token. Each tool call opens one Neon connection and closes it.
-  registerSalesTools(server, identity.orgId, (fn) => withDb(env.DATABASE_URL, fn));
+  registerSalesTools(server, identity.orgId, (fn) => withDb(env.HYPERDRIVE.connectionString, fn));
   return server;
 }
 

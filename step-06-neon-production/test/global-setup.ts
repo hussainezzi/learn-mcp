@@ -56,10 +56,17 @@ export default async function setup(): Promise<() => void> {
   await waitForPostgres(TEST_DB.url("postgres"));
   // app: migrated like a real branch. runner: empty, for the migration-runner tests.
   await run(TEST_DB.url("postgres"), async (c) => {
-    await c.query("CREATE DATABASE app");
+    // The owner is an ordinary role that may create roles, like neondb_owner on Neon. A superuser
+    // owner would hide bugs: superusers skip row-level security and every privilege check.
+    await c.query(`CREATE ROLE app_owner LOGIN CREATEROLE PASSWORD '${TEST_DB.ownerPassword}'`);
+    await c.query("CREATE DATABASE app OWNER app_owner");
     await c.query("CREATE DATABASE runner");
   });
-  await run(TEST_DB.url("app"), (c) => migrate(c, readMigrations("db/migrations")));
+  await run(TEST_DB.ownerUrl(), async (c) => {
+    await migrate(c, readMigrations("db/migrations")); // creates the stockroom_app role too (0005)
+    // Give the connector role a test password, as scripts/set-connector-password.ts does on Neon.
+    await c.query(`ALTER ROLE stockroom_app PASSWORD '${TEST_DB.connectorPassword}'`);
+  });
 
   return () => {
     try {
