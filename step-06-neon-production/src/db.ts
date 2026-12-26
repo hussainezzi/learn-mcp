@@ -21,3 +21,19 @@ export async function withDb<T>(connectionString: string, fn: (db: Queryable) =>
     await client.end().catch((err: Error) => console.error("Postgres close error:", err.message));
   }
 }
+
+/**
+ * Runs `fn` inside one transaction on `db`: BEGIN, then fn, then COMMIT. If fn throws, ROLLBACK
+ * undoes everything it wrote, so a half-finished write never stays in the database.
+ */
+export async function inTransaction<T>(db: Queryable, fn: (db: Queryable) => Promise<T>): Promise<T> {
+  await db.query("BEGIN");
+  try {
+    const result = await fn(db); // the work: every query in here belongs to the transaction
+    await db.query("COMMIT");    // keep it all
+    return result;
+  } catch (err) {
+    await db.query("ROLLBACK").catch(() => {}); // undo it all (ignore a failure if the connection is gone)
+    throw err;                                   // let the caller report the original error
+  }
+}

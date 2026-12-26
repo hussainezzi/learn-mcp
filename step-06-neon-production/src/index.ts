@@ -7,6 +7,7 @@ import { AUTH_BASE_PATH, MCP_RESOURCE, auth } from "./auth";
 import { resolveIdentity, type Identity } from "./identity";
 import { consentPage, loginPage } from "./pages";
 import { withDb } from "./db";
+import { registerCreateOrderTool } from "./create-order-tool";
 import { registerOrderTools } from "./order-tools";
 import { type DbRunner, registerSalesTools } from "./sales-tools";
 import { registerAdminTools, type CompanyMember } from "./tools";
@@ -39,6 +40,7 @@ function buildServer(ctx: McpRequestContext): McpServer {
   const runDb: DbRunner = (fn) => withDb(env.HYPERDRIVE.connectionString, fn);
   registerSalesTools(server, identity.orgId, runDb);
   registerOrderTools(server, identity.orgId, runDb); // list_orders, get_sales_summary
+  registerCreateOrderTool(server, identity.orgId, runDb); // create_order
   return server;
 }
 

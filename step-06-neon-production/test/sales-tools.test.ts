@@ -29,11 +29,11 @@ beforeAll(async () => {
 });
 
 describe("the sales tools", () => {
-  it("are listed as read-only, alongside the admin tool", async () => {
+  it("are listed, and every tool but create_order is read-only", async () => {
     const { message } = await rpc("tools/list", {}, owner.token);
     const tools = message.result.tools as { name: string; annotations?: { readOnlyHint?: boolean } }[];
-    expect(tools.map((t) => t.name).sort()).toEqual(["answer_business_question", "compare_designs", "describe_schema", "get_sales_summary", "list_company_members", "list_orders"]);
-    for (const t of tools) expect(t.annotations?.readOnlyHint).toBe(true);
+    expect(tools.map((t) => t.name).sort()).toEqual(["answer_business_question", "compare_designs", "create_order", "describe_schema", "get_sales_summary", "list_company_members", "list_orders"]);
+    for (const t of tools) expect(t.annotations?.readOnlyHint, t.name).toBe(t.name !== "create_order");
   });
 
   it("describe_schema shows the five tables, their keys and the company's row counts", async () => {
