@@ -4,7 +4,7 @@ Live MCP URL: https://learn-mcp-step-04.hussainezzi03-5ba.workers.dev/mcp
 
 The step 3 notes server, now behind OAuth sign-in. Every user belongs to a company (tenant) with a role, sees only their own notes, and admins get one extra tool. The Worker is `learn-mcp-step-04`, with its own KV namespace (`learn-mcp-step-04-notes`) and its own D1 database (`learn-mcp-step-04-auth`).
 
-Defence video: <!-- add your video link here -->
+Defence video: https://drive.google.com/file/d/1CulEUxx7yvkMpGUL10_In954D9dHM4B2/view?usp=sharing
 
 ## How sign-in works (what happens when you add the connector)
 
@@ -119,4 +119,4 @@ npx wrangler deploy
 
 ## Reflection
 
-In this step , i learnt how to use better auth in order ot add the sing in funtionality in my mcp app. I learnt when chatgpt or claude tries to connect with the mcp app , it gives 404  , and returns auth url , the client tries to sing , and it gives a token , that token is matched with a company. If it found , then the note is given that company id , and member id , and then only is it saved.
+In this step , i learnt how to use better auth in order ot add the sing in funtionality in my mcp app. I learnt when chatgpt or claude tries to connect with the mcp app , it gives 401  , and returns auth url , the client tries to sing , and it gives a token , that token is matched with a company. If it found , then the note is given that company id , and member id , and then only is it saved.
