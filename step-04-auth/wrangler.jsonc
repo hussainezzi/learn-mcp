@@ -1,0 +1,22 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "learn-mcp-step-04",
+  "main": "src/index.ts",
+  // Today's date in UTC. No nodejs_compat flag: Node.js compatibility (including AsyncLocalStorage,
+  // which Better Auth uses) is on by default from 2026-08-04.
+  "compatibility_date": "2026-12-25",
+  "observability": { "enabled": true },
+  // Some libraries import "zod/v4" and others "zod". Bundled separately they become two copies of
+  // Zod, and the Worker fails at startup ("... is not a constructor"). Point both at one copy.
+  "alias": { "zod/v4": "zod" },
+  "vars": {
+    // The public origin of this Worker. Better Auth's issuer and the MCP resource are built from it.
+    "BETTER_AUTH_URL": "https://learn-mcp-step-04.hussainezzi03-5ba.workers.dev"
+  },
+  // Step 4's own namespace (learn-mcp-step-04-notes). Never shared with another step.
+  "kv_namespaces": [{ "binding": "NOTES", "id": "9ae2e400bb744a6c94131bf9992fb450" }],
+  // Better Auth's database: users, sessions, companies, members, OAuth clients and keys.
+  "d1_databases": [
+    { "binding": "AUTH_DB", "database_name": "learn-mcp-step-04-auth", "database_id": "ff458e40-50f8-4264-9c54-613231f67cd4", "migrations_dir": "migrations" }
+  ]
+}
