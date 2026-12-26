@@ -17,15 +17,15 @@ export type DbRunner = <T>(fn: (db: Queryable) => Promise<T>) => Promise<T>;
 
 const DEFAULT_LIMIT = 12;
 const MAX_LIMIT = 50;
-const READ_ONLY = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false } as const;
+export const READ_ONLY = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false } as const;
 
 const questionNames = Object.keys(BUSINESS_QUESTIONS) as [BusinessQuestionName, ...BusinessQuestionName[]];
 const comparisonNames = Object.keys(DESIGN_COMPARISONS) as [DesignComparisonName, ...DesignComparisonName[]];
-const isoDate = z.iso.date();
-const rows = z.array(z.record(z.string(), z.unknown()));
+export const isoDate = z.iso.date();
+export const rows = z.array(z.record(z.string(), z.unknown()));
 
 /** What went wrong in the database, said so the model can tell the user. The details go to the log. */
-function dbFailure(err: unknown) {
+export function dbFailure(err: unknown) {
   console.error("Sales query failed:", (err as Error).message);
   return fail("The sales database could not answer just now. Try again in a moment; if it keeps failing, tell the user the database is unavailable.");
 }

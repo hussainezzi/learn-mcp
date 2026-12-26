@@ -7,7 +7,8 @@ import { AUTH_BASE_PATH, MCP_RESOURCE, auth } from "./auth";
 import { resolveIdentity, type Identity } from "./identity";
 import { consentPage, loginPage } from "./pages";
 import { withDb } from "./db";
-import { registerSalesTools } from "./sales-tools";
+import { registerOrderTools } from "./order-tools";
+import { type DbRunner, registerSalesTools } from "./sales-tools";
 import { registerAdminTools, type CompanyMember } from "./tools";
 
 /** The members of one company, for the admin tool. */
@@ -34,7 +35,10 @@ function buildServer(ctx: McpRequestContext): McpServer {
   const server = new McpServer({ name: "learn-mcp-step-06", version: "0.6.0" });
   registerAdminTools(server, identity, loadMembers);
   // The company comes from the verified token. Each tool call opens one Neon connection and closes it.
-  registerSalesTools(server, identity.orgId, (fn) => withDb(env.HYPERDRIVE.connectionString, fn));
+  // runDb: given a function that needs a connection, opens one through Hyperdrive, runs it, closes it.
+  const runDb: DbRunner = (fn) => withDb(env.HYPERDRIVE.connectionString, fn);
+  registerSalesTools(server, identity.orgId, runDb);
+  registerOrderTools(server, identity.orgId, runDb); // list_orders, get_sales_summary
   return server;
 }
 
