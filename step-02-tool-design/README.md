@@ -192,7 +192,7 @@ Deploy, then give me five realistic prompts to try in Claude and ChatGPT that ch
 
 - **A.** It's a bug in the key format, because KV keys must include the region where the value was written
 - **B.** It's a bug in the deploy, because two copies of the Worker are running two different versions of the code
-- **C.** It's expected: KV is eventually consistent, so a write can take up to a minute to reach other locations
+- **C.** It's expected: KV is eventually consistent, so a write can take up to a minute to reach other locations 
 - **D.** It's expected: KV only stores values for the region of the request, so London can never see the note
 
 **10.** A learner asks Claude Code to "make the notes tools better". Claude rewrites all four tools, renames two of them and changes the storage format. Which way of asking would most likely have produced a change the learner could check? *Choose one.*
@@ -200,11 +200,11 @@ Deploy, then give me five realistic prompts to try in Claude and ChatGPT that ch
 - **A.** Adding a CLAUDE.md rule that says to keep changes small, then repeating the same short request in a new thread
 - **B.** Turning off plan mode, so that Claude makes small edits one by one instead of planning a large change
 - **C.** Asking Claude to review its own diff after the change is made, and to revert anything it decides was not really needed
-- **D.** Saying exactly what should change and what must not, with a test for the expected behaviour, and reviewing a plan
+- **D.** Saying exactly what should change and what must not, with a test for the expected behaviour, and reviewing a plan 
 
 **11.** In claude.ai, a connector's tools are loaded on demand: the client searches them for words from the user's request. Users ask "show my sales dashboard", but the tool `render_view` is rarely picked. What is the best fix? *Choose one.*
 
-- **A.** Rename it in the users' words, such as `show_sales_dashboard`, opening its description the same way
+- **A.** Rename it in the users' words, such as `show_sales_dashboard`, opening its description the same way 
 - **B.** Tell users to start each chat with an instruction that `render_view` is the tool that shows their dashboard
 - **C.** Remove some of the server's other tools, so the client has fewer names to search when it loads the tools
 - **D.** Add `readOnlyHint: true` to `render_view`, so the client ranks it above the tools that change data
@@ -234,7 +234,7 @@ Deploy, then give me five realistic prompts to try in Claude and ChatGPT that ch
 
 - **A.** Keep the interface and the JSON Schema, and drop the handler's checks, as clients validate the input first
 - **B.** Write one Zod 4 schema and get the TypeScript type, the run-time check and the listed JSON Schema from that schema
-- **C.** Generate the Zod schema from the TypeScript interface at build time, so the interface is the one source
+- **C.** Generate the Zod schema from the TypeScript interface at build time, so the interface is the one source 
 - **D.** Keep all three copies, and add a unit test that compares the interface with the JSON Schema on each build
 
 ### Answers
