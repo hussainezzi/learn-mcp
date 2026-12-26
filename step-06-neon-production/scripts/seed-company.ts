@@ -1,6 +1,6 @@
 // npm run db:seed -- <orgId>: copies the demo company's sales data into your own company, so your
 // signed-in account sees it. Find your company ID (your org_id) with:
-//   npx wrangler d1 execute learn-mcp-step-06-auth --remote --command \
+//   npx cf d1 execute learn-mcp-step-06-auth --remote --command \
 //     "SELECT m.organizationId FROM member m JOIN user u ON u.id = m.userId WHERE u.email = 'you@example.com'"
 import { Client } from "pg";
 import { databaseUrl } from "./database-url";

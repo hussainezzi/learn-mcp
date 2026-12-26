@@ -28,7 +28,7 @@ export const auth = betterAuth({
   database: env.AUTH_DB,
   baseURL: env.BETTER_AUTH_URL,
   basePath: AUTH_BASE_PATH,
-  // Signs sessions and the OAuth query; set with `wrangler secret put BETTER_AUTH_SECRET`.
+  // Signs sessions and the OAuth query; set with `cf secrets put BETTER_AUTH_SECRET`.
   secret: env.BETTER_AUTH_SECRET,
   // Only this Worker's own pages may post sign-in forms.
   trustedOrigins: [env.BETTER_AUTH_URL],

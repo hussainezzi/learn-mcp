@@ -1,7 +1,7 @@
 # Copy to .dev.vars for `npm run dev`. Never commit .dev.vars.
 # Generate a secret with: node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"
 BETTER_AUTH_SECRET=replace-with-a-random-32-byte-secret
-# Local origin for wrangler dev (loopback HTTP is allowed for local testing only).
+# Local origin for cf dev (loopback HTTP is allowed for local testing only).
 BETTER_AUTH_URL=http://localhost:8787
-# Your Neon dev branch's connection string (Neon console: Connect). Production uses `wrangler secret put DATABASE_URL`.
+# Your Neon dev branch's connection string (Neon console: Connect). Production uses `cf secrets put DATABASE_URL`.
 DATABASE_URL=postgresql://user:password@your-branch-host.neon.tech/neondb?sslmode=require
