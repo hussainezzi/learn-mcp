@@ -33,10 +33,10 @@ describe("the sales tools", () => {
     const { message } = await rpc("tools/list", {}, owner.token);
     const tools = message.result.tools as { name: string; annotations?: { readOnlyHint?: boolean } }[];
     expect(tools.map((t) => t.name).sort()).toEqual([
-      "answer_business_question", "compare_designs", "create_order", "describe_schema", "get_company_settings", "get_sales_summary",
-      "invite_member", "list_company_members", "list_my_companies", "list_orders", "remove_member", "update_company_settings",
+      "add_policy_document", "answer_business_question", "compare_designs", "create_order", "describe_schema", "find_products", "get_company_settings", "get_sales_summary",
+      "invite_member", "list_company_members", "list_my_companies", "list_orders", "remove_member", "search_sales_policy", "update_company_settings",
     ]);
-    const writes = ["create_order", "invite_member", "remove_member", "update_company_settings"];
+    const writes = ["add_policy_document", "create_order", "invite_member", "remove_member", "update_company_settings"];
     for (const t of tools) expect(t.annotations?.readOnlyHint, t.name).toBe(!writes.includes(t.name));
   });
 

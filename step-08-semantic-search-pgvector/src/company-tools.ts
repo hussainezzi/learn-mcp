@@ -22,7 +22,7 @@ export interface CompanyToolDeps {
 }
 
 /** The 403-style refusal every admin-only tool gives a member. */
-const forbidden = (what: string) =>
+export const forbidden = (what: string) =>
   fail(`Forbidden (403): only company admins can ${what}. You are signed in as a member. Ask an admin of your company.`);
 
 export function registerCompanyTools(server: McpServer, ctx: TenantContext, deps: CompanyToolDeps): void {

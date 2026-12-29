@@ -9,7 +9,9 @@ import { acceptInvitationPage, consentPage, loginPage, selectCompanyPage } from 
 import { tenantRunner } from "./tenant-router";
 import { INVITATION_PATH, registerCompanyTools } from "./company-tools";
 import { registerCreateOrderTool } from "./create-order-tool";
+import { embedderFor } from "./embed";
 import { registerOrderTools } from "./order-tools";
+import { registerPolicyTools } from "./policy-tools";
 import { registerSalesTools } from "./sales-tools";
 import { registerAdminTools, type CompanyMember } from "./tools";
 
@@ -43,6 +45,8 @@ function buildServer(ctx: McpRequestContext): McpServer {
   registerSalesTools(server, tenant, runDb);
   registerOrderTools(server, tenant, runDb); // list_orders, get_sales_summary
   registerCreateOrderTool(server, tenant, runDb); // create_order
+  // search_sales_policy, find_products: search by meaning with bge-m3 (the test embedder in tests)
+  registerPolicyTools(server, tenant, runDb, embedderFor(env as { AI?: Ai; EMBEDDER?: string }));
   // list_my_companies, get/update_company_settings, invite_member, remove_member
   registerCompanyTools(server, tenant, { authDb: env.AUTH_DB, cache: env.SETTINGS_CACHE, runDb, baseUrl: env.BETTER_AUTH_URL });
   return server;
