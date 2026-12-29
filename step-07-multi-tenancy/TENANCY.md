@@ -38,7 +38,19 @@ Neon's own guide recommends a project per tenant where possible. The book (19.7)
 ## Limits we accept
 
 - A token speaks for one company for its whole life. To work in another company, the user reconnects and picks it; no tool switches companies.
-- The server sends no email. An invitation is accepted only by a signed-in user whose verified email matches it.
+- The server sends no email. An invitation is accepted only by a signed-in user whose **verified** email matches it (Better Auth's `requireEmailVerificationOnInvitation`). Because nothing sends a verification email yet, an operator marks an address verified by hand after checking it out of band:
+  `npx cf d1 query <auth-db-id> --sql "UPDATE \"user\" SET \"emailVerified\" = 1 WHERE \"email\" = '<email>'"`.
+  `invite_member` returns the link for the admin to pass on; the invitee opens it, signs in on the server's own page, and accepts.
+- The company picker appears after sign-in only for a user in more than one company. It is shown on every connect, so reconnecting is how a user switches; the token that comes out speaks for the chosen company only.
+
+## How each piece gets the company (as built)
+
+| Piece | How |
+|---|---|
+| Every tool | The tenant context from `resolveTenant` (`src/tenant.ts`), built once per request from the token, with membership and role re-read from D1. |
+| Sales data | `tenantRunner` (`src/tenant-router.ts`) picks the shared or dedicated Hyperdrive binding from the `tenants` table, then runs inside `forTenant`. |
+| Settings | `sales.company_settings` (forced RLS) in the company's own database; cached in KV at `org:<orgId>:settings`, cleared on update. |
+| Members and invitations | Written through Better Auth's database adapter with the tenant context's company; admin checked on the request. |
 
 ## Test results
 

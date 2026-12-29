@@ -94,3 +94,93 @@ export function consentPage(): Response {
   document.getElementById("deny").onclick = () => post("/oauth2/consent", { accept: false }).catch(show);`,
   );
 }
+
+/**
+ * The company picker, shown after sign-in to a user who belongs to more than one company. It sets the
+ * chosen company as the session's active one, then continues the OAuth flow: the token that comes
+ * out speaks for that company only. Reconnecting shows it again, which is how a user switches.
+ */
+export function selectCompanyPage(): Response {
+  return page(
+    "Choose a company: Stockroom",
+    `<h1>Which company?</h1>
+<p class="muted">You belong to more than one company. The AI app will work in the one you choose. To switch later, reconnect.</p>
+<form id="form"><div id="list">Loading…</div><button type="submit">Continue</button>
+<p id="error" class="error" role="alert"></p></form>`,
+    `
+  (async () => {
+    const res = await fetch("/api/auth/organization/list", { credentials: "same-origin" });
+    const companies = res.ok ? await res.json() : [];
+    const list = document.getElementById("list");
+    list.textContent = "";
+    for (const [i, c] of companies.entries()) {
+      const label = document.createElement("label");
+      const input = Object.assign(document.createElement("input"), { type: "radio", name: "org", value: c.id, checked: i === 0 });
+      input.style.width = "auto";
+      label.append(input, " ", c.name); // textContent only: a company name is never read as HTML
+      list.append(label);
+    }
+    if (companies.length === 0) list.textContent = "No companies found. Start again from Claude or ChatGPT.";
+  })();
+  document.getElementById("form").addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const organizationId = new FormData(event.target).get("org");
+    try {
+      const set = await fetch("/api/auth/organization/set-active", {
+        method: "POST", headers: { "content-type": "application/json" }, credentials: "same-origin",
+        body: JSON.stringify({ organizationId }),
+      });
+      if (!set.ok) throw new Error("Could not choose that company (" + set.status + ")");
+      await post("/oauth2/continue", { postLogin: true });
+    } catch (err) { show(err); }
+  });`,
+  );
+}
+
+/**
+ * Accepting an invitation: the invitee opens the link an admin shared, signs in here if needed, and
+ * accepts. Better Auth checks the invitation is pending, unexpired, for this signed-in user's email,
+ * and that the email is verified. Then they reconnect in Claude or ChatGPT and pick the company.
+ */
+export function acceptInvitationPage(): Response {
+  return page(
+    "Join a company: Stockroom",
+    `<h1>Join a company</h1>
+<div id="signin" hidden>
+  <p class="muted">Sign in with the email address the invitation was sent to.</p>
+  <form id="form">
+    <label>Email<input name="email" type="email" required autocomplete="email"></label>
+    <label>Password<input name="password" type="password" required autocomplete="current-password"></label>
+    <button type="submit">Sign in</button>
+  </form>
+</div>
+<div id="invite" hidden><p>Signed in as <b id="who"></b>.</p><button id="accept">Accept the invitation</button></div>
+<p id="done" hidden>You have joined the company. Reconnect Stockroom in Claude or ChatGPT and choose it.</p>
+<p id="error" class="error" role="alert"></p>`,
+    `
+  const invitationId = new URLSearchParams(location.search).get("id");
+  const json = (path, body) => fetch("/api/auth" + path, {
+    method: body ? "POST" : "GET", credentials: "same-origin",
+    headers: body ? { "content-type": "application/json" } : {}, body: body ? JSON.stringify(body) : undefined,
+  }).then(async (r) => { const d = await r.json().catch(() => ({})); if (!r.ok) throw new Error(d.message || "Something went wrong (" + r.status + ")"); return d; });
+  async function load() {
+    const session = await json("/get-session").catch(() => null);
+    document.getElementById("signin").hidden = !!(session && session.user);
+    document.getElementById("invite").hidden = !(session && session.user);
+    if (session && session.user) document.getElementById("who").textContent = session.user.email;
+  }
+  document.getElementById("form").addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const f = new FormData(event.target);
+    try { await json("/sign-in/email", { email: f.get("email"), password: f.get("password") }); await load(); } catch (err) { show(err); }
+  });
+  document.getElementById("accept").onclick = async () => {
+    try {
+      await json("/organization/accept-invitation", { invitationId });
+      document.getElementById("invite").hidden = true;
+      document.getElementById("done").hidden = false;
+    } catch (err) { show(err); }
+  };
+  if (!invitationId) show(new Error("This link has no invitation in it.")); else load();`,
+  );
+}

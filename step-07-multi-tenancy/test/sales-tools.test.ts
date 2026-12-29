@@ -29,19 +29,23 @@ beforeAll(async () => {
 });
 
 describe("the sales tools", () => {
-  it("are listed, and every tool but create_order is read-only", async () => {
+  it("are listed, and only the tools that change something are not read-only", async () => {
     const { message } = await rpc("tools/list", {}, owner.token);
     const tools = message.result.tools as { name: string; annotations?: { readOnlyHint?: boolean } }[];
-    expect(tools.map((t) => t.name).sort()).toEqual(["answer_business_question", "compare_designs", "create_order", "describe_schema", "get_sales_summary", "list_company_members", "list_orders"]);
-    for (const t of tools) expect(t.annotations?.readOnlyHint, t.name).toBe(t.name !== "create_order");
+    expect(tools.map((t) => t.name).sort()).toEqual([
+      "answer_business_question", "compare_designs", "create_order", "describe_schema", "get_company_settings", "get_sales_summary",
+      "invite_member", "list_company_members", "list_my_companies", "list_orders", "remove_member", "update_company_settings",
+    ]);
+    const writes = ["create_order", "invite_member", "remove_member", "update_company_settings"];
+    for (const t of tools) expect(t.annotations?.readOnlyHint, t.name).toBe(!writes.includes(t.name));
   });
 
-  it("describe_schema shows the five tables, their keys and the company's row counts", async () => {
+  it("describe_schema shows the sales tables, their keys and the company's row counts", async () => {
     const r = await callTool("describe_schema", {}, owner.token);
     const { structuredContent, isError } = r;
     expect(isError).toBeFalsy();
     const byName = Object.fromEntries(structuredContent.tables.map((t: { table: string }) => [t.table, t]));
-    expect(Object.keys(byName).sort()).toEqual(["categories", "customers", "order_items", "orders", "products"]);
+    expect(Object.keys(byName).sort()).toEqual(["categories", "company_settings", "customers", "order_items", "orders", "products"]);
     expect(byName.order_items.primaryKey).toEqual(["org_id", "order_id", "product_id"]);
     expect(byName.orders.foreignKeys).toEqual([{ columns: ["org_id", "customer_id"], references: "customers" }]);
     expect(byName.orders.rows).toBe(166);

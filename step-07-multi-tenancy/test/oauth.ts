@@ -40,13 +40,21 @@ export interface SignedIn {
   token: string;
   userId: string;
   orgId: string;
+  email: string;
 }
 
+const PASSWORD = "correct-horse-battery";
+const json = { "content-type": "application/json", origin: BASE };
+const cookiesOf = (res: Response) => res.headers.getSetCookie().map((c) => c.split(";")[0]).join("; ");
+
 /**
- * Runs the whole OAuth sign-in the way Claude or ChatGPT does: authorize (PKCE, resource
- * indicator), sign up on the login page, accept consent, exchange the code for a token.
+ * Runs the whole OAuth sign-in the way Claude or ChatGPT does: authorize (PKCE, resource indicator),
+ * sign in or sign up on the login page, pick a company if the user has several, accept consent,
+ * then exchange the code for a token.
+ * @param account  sign up a new user with this name, or sign in an existing user by email
+ * @param pickOrgId  the company to choose on the company picker (a user in several companies sees it)
  */
-export async function signUp(name: string): Promise<SignedIn> {
+async function oauthFlow(account: { signUp: string } | { signIn: string }, pickOrgId?: string): Promise<SignedIn> {
   const client = await testClient();
   const verifier = b64url(crypto.getRandomValues(new Uint8Array(32)));
   const challenge = b64url(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier)));
@@ -57,22 +65,36 @@ export async function signUp(name: string): Promise<SignedIn> {
   })) authorize.searchParams.set(k, v);
 
   const login = new URL(await nextUrl(await call(authorize.href, { redirect: "manual" })), BASE);
-  const email = `${name.toLowerCase()}-${crypto.randomUUID()}@example.com`;
-  const signUpRes = await call("/api/auth/sign-up/email", {
-    method: "POST",
-    headers: { "content-type": "application/json", origin: BASE },
-    body: JSON.stringify({ name, email, password: "correct-horse-battery", oauth_query: login.search.slice(1) }),
-  });
-  const cookie = signUpRes.headers.getSetCookie().map((c) => c.split(";")[0]).join("; ");
-  const consent = new URL(await nextUrl(signUpRes), BASE);
+  const email = "signUp" in account ? `${account.signUp.toLowerCase()}-${crypto.randomUUID()}@example.com` : account.signIn;
+  const authRes = "signUp" in account
+    ? await call("/api/auth/sign-up/email", { method: "POST", headers: json, body: JSON.stringify({ name: account.signUp, email, password: PASSWORD, oauth_query: login.search.slice(1) }) })
+    : await call("/api/auth/sign-in/email", { method: "POST", headers: json, body: JSON.stringify({ email, password: PASSWORD, oauth_query: login.search.slice(1) }) });
+  const cookie = cookiesOf(authRes);
+  let next = new URL(await nextUrl(authRes), BASE);
 
-  const consentRes = await call("/api/auth/oauth2/consent", {
-    method: "POST",
-    headers: { "content-type": "application/json", origin: BASE, cookie },
-    body: JSON.stringify({ accept: true, oauth_query: consent.search.slice(1) }),
-  });
-  const code = new URL(await nextUrl(consentRes)).searchParams.get("code")!;
+  if (next.pathname === "/select-company") {
+    // The company picker: choose a company, then continue, exactly as src/pages.ts does.
+    if (!pickOrgId) throw new Error("This user belongs to several companies: pass the one to pick");
+    const set = await call("/api/auth/organization/set-active", { method: "POST", headers: { ...json, cookie }, body: JSON.stringify({ organizationId: pickOrgId }) });
+    if (!set.ok) throw new Error(`set-active failed: ${set.status}`);
+    const updated = cookiesOf(set) || cookie;
+    const cont = await call("/api/auth/oauth2/continue", { method: "POST", headers: { ...json, cookie: updated }, body: JSON.stringify({ postLogin: true, oauth_query: next.search.slice(1) }) });
+    next = new URL(await nextUrl(cont), BASE);
+    if (next.pathname === "/select-company") throw new Error("The company picker looped back to itself");
+    return finish(client, verifier, next, updated, email);
+  }
+  return finish(client, verifier, next, cookie, email);
+}
 
+/** Accepts consent (if asked) and exchanges the code for a token. */
+async function finish(client: string, verifier: string, next: URL, cookie: string, email: string): Promise<SignedIn> {
+  let codeUrl = next;
+  if (next.pathname === "/consent") {
+    const consentRes = await call("/api/auth/oauth2/consent", { method: "POST", headers: { ...json, cookie }, body: JSON.stringify({ accept: true, oauth_query: next.search.slice(1) }) });
+    codeUrl = new URL(await nextUrl(consentRes));
+  }
+  const code = codeUrl.searchParams.get("code");
+  if (!code) throw new Error(`No authorization code (ended at ${codeUrl.pathname})`);
   const tokenRes = await call("/api/auth/oauth2/token", {
     method: "POST",
     headers: { "content-type": "application/x-www-form-urlencoded" },
@@ -80,5 +102,22 @@ export async function signUp(name: string): Promise<SignedIn> {
   });
   const { access_token } = (await tokenRes.json()) as { access_token: string };
   const claims = JSON.parse(atob(access_token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/")));
-  return { token: access_token, userId: claims.sub, orgId: claims.org_id };
+  return { token: access_token, userId: claims.sub, orgId: claims.org_id, email };
 }
+
+/** A brand-new user (and their own new company), signed in through OAuth. */
+export const signUp = (name: string): Promise<SignedIn> => oauthFlow({ signUp: name });
+
+/** An existing user signing in again, choosing pickOrgId on the company picker if they have several. */
+export const signIn = (email: string, pickOrgId?: string): Promise<SignedIn> => oauthFlow({ signIn: email }, pickOrgId);
+
+/** A plain browser session cookie (no OAuth), as the invitation page uses. */
+export async function browserSession(email: string): Promise<string> {
+  const res = await call("/api/auth/sign-in/email", { method: "POST", headers: json, body: JSON.stringify({ email, password: PASSWORD }) });
+  if (!res.ok) throw new Error(`sign-in failed: ${res.status}`);
+  return cookiesOf(res);
+}
+
+/** Calls the server with a browser session, for Better Auth endpoints the invitation page uses. */
+export const browserCall = (path: string, cookie: string, body?: unknown) =>
+  call(path, body === undefined ? { headers: { cookie } } : { method: "POST", headers: { ...json, cookie }, body: JSON.stringify(body) });

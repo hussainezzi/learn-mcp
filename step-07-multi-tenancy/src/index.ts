@@ -5,8 +5,9 @@ import { requireMcpAuth } from "@better-auth/mcp";
 import { oauthProviderAuthServerMetadata, oauthProviderOpenIdConfigMetadata } from "@better-auth/oauth-provider";
 import { AUTH_BASE_PATH, MCP_RESOURCE, auth } from "./auth";
 import { resolveTenant, type TenantContext } from "./tenant";
-import { consentPage, loginPage } from "./pages";
+import { acceptInvitationPage, consentPage, loginPage, selectCompanyPage } from "./pages";
 import { tenantRunner } from "./tenant-router";
+import { INVITATION_PATH, registerCompanyTools } from "./company-tools";
 import { registerCreateOrderTool } from "./create-order-tool";
 import { registerOrderTools } from "./order-tools";
 import { registerSalesTools } from "./sales-tools";
@@ -42,6 +43,8 @@ function buildServer(ctx: McpRequestContext): McpServer {
   registerSalesTools(server, tenant, runDb);
   registerOrderTools(server, tenant, runDb); // list_orders, get_sales_summary
   registerCreateOrderTool(server, tenant, runDb); // create_order
+  // list_my_companies, get/update_company_settings, invite_member, remove_member
+  registerCompanyTools(server, tenant, { authDb: env.AUTH_DB, cache: env.SETTINGS_CACHE, runDb, baseUrl: env.BETTER_AUTH_URL });
   return server;
 }
 
@@ -91,6 +94,8 @@ export default {
 
     if (request.method === "GET" && pathname === "/login") return loginPage();
     if (request.method === "GET" && pathname === "/consent") return consentPage();
+    if (request.method === "GET" && pathname === "/select-company") return selectCompanyPage();
+    if (request.method === "GET" && pathname === INVITATION_PATH) return acceptInvitationPage();
     return new Response("Not found", { status: 404 });
   },
 } satisfies ExportedHandler<Env>;

@@ -16,6 +16,8 @@ export default defineConfig({
         name: "learn-mcp-step-07-auth",
         id: "9297bfa8-ebcc-4327-b44e-d20f7e43090c",
       }),
+      // Workers KV: a short-lived cache of each company's settings, under org:<orgId>:settings.
+      SETTINGS_CACHE: bindings.kv({ id: "40fec090727e4e9fbcb658ac2d4d998c" }),
       // Secrets: values come from .dev.vars locally and from Cloudflare secrets in production.
       BETTER_AUTH_SECRET: bindings.secret(),
       // Postgres through Hyperdrive: a pool of connections to the step-07 Neon branch, as the
