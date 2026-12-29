@@ -15,6 +15,7 @@
     "db:connector-password": "tsx scripts/set-connector-password.ts",
     "db:migrate:all": "tsx scripts/migrate-all.ts",
     "embed": "tsx scripts/embed.ts",
+    "explain:search": "tsx scripts/explain-search.ts",
     "eval:retrieval": "tsx scripts/eval-retrieval.ts"
   },
   "dependencies": {
