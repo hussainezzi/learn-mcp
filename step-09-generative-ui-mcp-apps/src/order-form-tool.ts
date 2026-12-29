@@ -30,9 +30,9 @@ export function registerOrderFormTool(server: McpServer, ctx: TenantContext, run
     {
       title: "Open the order form",
       description:
-        "Open an interactive order form for the user's company, where the user picks a customer and products from lists, " +
-        "sets quantities and saves the order themselves. Use this when the user wants to enter or record an order and hasn't " +
-        "given every detail (customer, products, quantities). To save an order whose details the user has already given, use create_order.",
+        "Open an interactive order form for the user's company, where the user picks a customer and products from lists, sets quantities and saves the order themselves. " +
+        "Use this when the user wants to ENTER, RECORD, PLACE or ADD an order but hasn't given every detail, e.g. 'I want to record an order', 'new order for a shop'. " +
+        "To save an order whose customer, products and quantities the user has already given, use create_order.",
       inputSchema: z.object({}),
       outputSchema: z.object({
         customers: z.array(z.object({ name: z.string(), city: z.string() })),

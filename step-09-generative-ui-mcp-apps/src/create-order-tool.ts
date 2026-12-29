@@ -41,7 +41,7 @@ export function registerCreateOrderTool(server: McpServer, ctx: TenantContext, r
       description:
         "Record a new order for the user's company: one existing customer, and one or more existing products with quantities. " +
         "Each line is charged at the product's current list price, which is saved on the line. The order and all its lines are saved together, or not at all. " +
-        "Use list_orders or get_sales_summary to look up exact customer and product names first if unsure. Confirm the order with the user before calling this.",
+        "If any detail is missing or the user just says they want to enter an order, use open_order_form instead, which lets them pick from lists.",
       inputSchema: z.object({
         customer: z.string().trim().min(1).max(200).describe("The customer's exact name (any case)"),
         orderDate: isoDate.optional().describe("The order date (YYYY-MM-DD); today if left out. Not in the future."),

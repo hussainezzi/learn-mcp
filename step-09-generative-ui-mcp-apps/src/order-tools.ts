@@ -71,9 +71,10 @@ export function registerOrderTools(server: McpServer, ctx: TenantContext, runDb:
     {
       title: "List orders",
       description:
-        "List the user's company's orders, newest first, one page at a time, shown to the user as an interactive orders table: each order's reference, date, customer, number of lines and total (Pakistani rupees). " +
-        "Filter by date range, customer name or product name. If the result has a nextCursor, pass it back as cursor to get the next page; " +
-        "for totals over many orders, use get_sales_summary instead of paging through everything.",
+        "Show the user's company's individual orders as an interactive table (newest first, one page at a time, with a Next page button): each order's reference, date, customer, number of lines and total (Pakistani rupees). " +
+        "Use this when the user wants to SEE, LIST, BROWSE or FIND orders, e.g. 'show me last week's orders', 'orders from Karachi Foods', 'which orders included saffron?'. " +
+        "Filter by date range, customer name or product name. If the result has a nextCursor, pass it back as cursor to get the next page. " +
+        "Not for totals, trends or comparisons (use get_sales_summary) or for entering an order (use open_order_form).",
       inputSchema: z.object({
         from: isoDate.optional().describe("Only orders on or after this date (YYYY-MM-DD)"),
         to: isoDate.optional().describe("Only orders on or before this date (YYYY-MM-DD)"),
@@ -126,8 +127,9 @@ export function registerOrderTools(server: McpServer, ctx: TenantContext, runDb:
     {
       title: "Sales summary",
       description:
-        "Summarize the user's company's sales for a period, grouped by month, product or customer, shown to the user as a bar chart: revenue, orders and units for each group, plus the period's totals (Pakistani rupees). " +
-        "Use this for totals and trends rather than paging through list_orders.",
+        "Show the user's company's sales as a bar chart, grouped by month, product or customer, with the period's revenue, order count and average order (Pakistani rupees). " +
+        "Use this when the user wants a CHART, TREND, BREAKDOWN or COMPARISON over time or across products or customers, e.g. 'how are sales trending?', 'sales by month this year', " +
+        "'chart my top products', 'compare customers'. Not for a list of individual orders (use list_orders).",
       inputSchema: z.object({
         groupBy: z.enum(groupByNames).describe("How to group the totals: month, product or customer"),
         from: isoDate.optional().describe("Only count orders on or after this date (YYYY-MM-DD)"),

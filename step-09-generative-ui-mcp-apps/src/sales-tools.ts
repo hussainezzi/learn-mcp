@@ -94,7 +94,8 @@ export function registerSalesTools(server: McpServer, ctx: TenantContext, runDb:
       title: "Answer a sales question",
       description:
         `Answer a question about the user's company's sales from the database, such as revenue, best-selling products or best customers. Pick the named question that fits, optionally with a date range. The questions are: ${questionList}. ` +
-        "Use this for any figure about sales, customers, products or prices. Amounts are in Pakistani rupees.",
+        "Use this for a quick figure or ranking answered in words, e.g. 'what was revenue in March?', 'who is our best customer?'. " +
+        "When the user asks to see a chart, a trend or a breakdown by month, product or customer, use get_sales_summary instead, which shows a chart. Amounts are in Pakistani rupees.",
       inputSchema: z.object({
         question: z.enum(questionNames).describe("Which question to answer"),
         from: isoDate.optional().describe("Only count orders on or after this date (YYYY-MM-DD)"),
