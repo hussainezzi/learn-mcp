@@ -1,7 +1,6 @@
 // create_order: records a new order and its lines for the user's company, all or nothing.
 import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
-import { inTransaction } from "./db";
 import { FIND_CUSTOMER_SQL, FIND_PRODUCTS_SQL, INSERT_ORDER_ITEMS_SQL, INSERT_ORDER_SQL } from "./order-queries";
 import { type DbRunner, dbFailure, isoDate } from "./sales-tools";
 import { fail, ok } from "./tools";
@@ -67,8 +66,9 @@ export function registerCreateOrderTool(server: McpServer, orgId: string, runDb:
       if (date > todayUtc()) return fail(`The order date ${date} is in the future. Use today's date or an earlier one.`);
 
       try {
-        const created = await runDb((db) =>
-          inTransaction(db, async (tx) => {
+        // runDb already wraps this in one transaction as this company (forTenant), so the order and its
+        // lines are saved together: if anything below throws, every write is rolled back.
+        const created = await runDb(async (tx) => {
             // 1) The customer, in this company only. The same message whether the name doesn't exist
             //    or belongs to another company, so it reveals nothing about other companies.
             const found = (await tx.query<{ customer_id: string; name: string }>(FIND_CUSTOMER_SQL, [orgId, customer])).rows[0];
@@ -97,8 +97,7 @@ export function registerCreateOrderTool(server: McpServer, orgId: string, runDb:
             }));
             const total = Math.round(lines.reduce((s, l) => s + l.line_total, 0) * 100) / 100;
             return { order_ref: ref, order_date: date, customer: found.name, lines, total };
-          }),
-        );
+        });
         return ok(`Created order ${created.order_ref} for ${created.customer}: ${created.lines.length} line(s), Rs ${created.total}.`, created);
       } catch (err) {
         if (err instanceof FixableRequestError) return fail(err.message); // nothing was saved; the user can fix it

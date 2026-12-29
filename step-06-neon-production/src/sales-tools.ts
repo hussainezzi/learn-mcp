@@ -24,9 +24,14 @@ const comparisonNames = Object.keys(DESIGN_COMPARISONS) as [DesignComparisonName
 export const isoDate = z.iso.date();
 export const rows = z.array(z.record(z.string(), z.unknown()));
 
-/** What went wrong in the database, said so the model can tell the user. The details go to the log. */
+/**
+ * What went wrong in the database, said so the model can tell the user. Only the Postgres error code
+ * (for example 23505, a duplicate) goes to the log: a message or its detail can contain row values,
+ * and rows must never end up in logs (book lesson 19.10).
+ */
 export function dbFailure(err: unknown) {
-  console.error("Sales query failed:", (err as Error).message);
+  const code = (err as { code?: unknown }).code;
+  console.error("Sales query failed, Postgres code:", typeof code === "string" ? code : "none");
   return fail("The sales database could not answer just now. Try again in a moment; if it keeps failing, tell the user the database is unavailable.");
 }
 

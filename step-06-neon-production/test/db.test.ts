@@ -5,8 +5,9 @@ import { migrate, type Migration } from "../scripts/migrations";
 import { withDb } from "../src/db";
 import { seedCompany } from "../scripts/seed";
 
-const { DATABASE_URL, RUNNER_DATABASE_URL, PG_MIGRATIONS } = env as unknown as {
+const { DATABASE_URL, OWNER_DATABASE_URL, RUNNER_DATABASE_URL, PG_MIGRATIONS } = env as unknown as {
   DATABASE_URL: string;
+  OWNER_DATABASE_URL: string;
   RUNNER_DATABASE_URL: string;
   PG_MIGRATIONS: Migration[];
 };
@@ -124,15 +125,16 @@ describe("the normalized design (migrations 0002-0004)", () => {
 describe("seedCompany", () => {
   it("copies the demo data into a company, keeps the totals, and changes nothing on a second run", async () => {
     const orgId = `seed-test-${crypto.randomUUID()}`;
-    const client = new Client({ connectionString: DATABASE_URL });
+    const client = new Client({ connectionString: OWNER_DATABASE_URL });
     client.on("error", () => {});
     await client.connect();
     try {
       expect(await seedCompany(client, orgId)).toBe(166);
       expect(await seedCompany(client, orgId)).toBe(166);
-      const { rows } = await client.query<{ org_id: string; total: string; n: string }>(
+      // Counted as the superuser, who sees both companies (the owner sees one at a time under forced RLS).
+      const { rows } = await withDb(DATABASE_URL, (db) => db.query<{ org_id: string; total: string; n: string }>(
         `SELECT org_id, sum(unit_price * quantity) total, count(*) n FROM sales.order_items
-          WHERE org_id IN ('demo', $1) GROUP BY org_id ORDER BY org_id = 'demo'`, [orgId]);
+          WHERE org_id IN ('demo', $1) GROUP BY org_id ORDER BY org_id = 'demo'`, [orgId]));
       expect(rows[0]).toMatchObject({ total: rows[1].total, n: rows[1].n });
     } finally {
       await client.end();
@@ -140,7 +142,7 @@ describe("seedCompany", () => {
   });
 
   it("refuses something that isn't a company ID, and the demo company itself", async () => {
-    const client = new Client({ connectionString: DATABASE_URL });
+    const client = new Client({ connectionString: OWNER_DATABASE_URL });
     await expect(seedCompany(client, "x'; DROP TABLE sales.orders; --")).rejects.toThrow(/Not a company ID/);
     await expect(seedCompany(client, "demo")).rejects.toThrow(/Not a company ID/);
   });

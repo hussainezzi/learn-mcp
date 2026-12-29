@@ -8,7 +8,7 @@ import { callTool } from "./mcp-client";
 import { signUp, type SignedIn } from "./oauth";
 
 // The superuser on the test database: only for seeding (the tools themselves run as stockroom_app).
-const { DATABASE_URL } = env as unknown as { DATABASE_URL: string };
+const { DATABASE_URL, OWNER_DATABASE_URL } = env as unknown as { DATABASE_URL: string; OWNER_DATABASE_URL: string };
 
 interface Order { order_id: string; order_ref: string; order_date: string; customer: string; lines: number; total: number }
 
@@ -18,7 +18,7 @@ let stranger: SignedIn; // a company with no orders
 beforeAll(async () => {
   owner = await signUp("OrdersOwner");
   stranger = await signUp("OrdersStranger");
-  const client = new Client({ connectionString: DATABASE_URL });
+  const client = new Client({ connectionString: OWNER_DATABASE_URL });
   client.on("error", () => {});
   await client.connect();
   try {

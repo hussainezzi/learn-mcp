@@ -6,10 +6,10 @@ import { BUSINESS_QUESTIONS } from "../src/sales-queries";
 import { callTool, rpc } from "./mcp-client";
 import { signUp, type SignedIn } from "./oauth";
 
-const { DATABASE_URL } = env as unknown as { DATABASE_URL: string };
+const { DATABASE_URL, OWNER_DATABASE_URL } = env as unknown as { DATABASE_URL: string; OWNER_DATABASE_URL: string };
 
 async function seed(orgId: string): Promise<void> {
-  const client = new Client({ connectionString: DATABASE_URL });
+  const client = new Client({ connectionString: OWNER_DATABASE_URL });
   client.on("error", () => {});
   await client.connect();
   try {

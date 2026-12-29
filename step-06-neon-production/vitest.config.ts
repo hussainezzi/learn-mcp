@@ -22,6 +22,8 @@ export default defineConfig({
           BETTER_AUTH_SECRET: "test-secret-only-for-vitest-0123456789abcdef",
           // The superuser on the same database, for test setup and checks (it skips row-level security).
           DATABASE_URL: TEST_DB.url("app"),
+          // The owner (app_owner), as on Neon: what the seed and migration scripts connect as.
+          OWNER_DATABASE_URL: TEST_DB.ownerUrl(),
           RUNNER_DATABASE_URL: TEST_DB.url("runner"),
           // The real migration files, read here in Node, for the runner tests inside the Worker.
           PG_MIGRATIONS: readMigrations("./db/migrations").map((m) => ({ ...m })),

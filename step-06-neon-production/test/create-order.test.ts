@@ -8,7 +8,7 @@ import { callTool } from "./mcp-client";
 import { signUp, type SignedIn } from "./oauth";
 
 // The superuser on the test database, for seeding and for counting rows behind the tools' backs.
-const { DATABASE_URL } = env as unknown as { DATABASE_URL: string };
+const { DATABASE_URL, OWNER_DATABASE_URL } = env as unknown as { DATABASE_URL: string; OWNER_DATABASE_URL: string };
 
 let owner: SignedIn;    // has the sample customers and products
 let stranger: SignedIn; // a company with none
@@ -20,7 +20,7 @@ const orderCount = (orgId: string) =>
 beforeAll(async () => {
   owner = await signUp("CreateOwner");
   stranger = await signUp("CreateStranger");
-  const client = new Client({ connectionString: DATABASE_URL });
+  const client = new Client({ connectionString: OWNER_DATABASE_URL });
   client.on("error", () => {});
   await client.connect();
   try {

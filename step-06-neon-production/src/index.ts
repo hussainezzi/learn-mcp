@@ -6,7 +6,7 @@ import { oauthProviderAuthServerMetadata, oauthProviderOpenIdConfigMetadata } fr
 import { AUTH_BASE_PATH, MCP_RESOURCE, auth } from "./auth";
 import { resolveIdentity, type Identity } from "./identity";
 import { consentPage, loginPage } from "./pages";
-import { withDb } from "./db";
+import { forTenant, withDb } from "./db";
 import { registerCreateOrderTool } from "./create-order-tool";
 import { registerOrderTools } from "./order-tools";
 import { type DbRunner, registerSalesTools } from "./sales-tools";
@@ -36,8 +36,9 @@ function buildServer(ctx: McpRequestContext): McpServer {
   const server = new McpServer({ name: "learn-mcp-step-06", version: "0.6.0" });
   registerAdminTools(server, identity, loadMembers);
   // The company comes from the verified token. Each tool call opens one Neon connection and closes it.
-  // runDb: given a function that needs a connection, opens one through Hyperdrive, runs it, closes it.
-  const runDb: DbRunner = (fn) => withDb(env.HYPERDRIVE.connectionString, fn);
+  // runDb: given a tool's database work, opens a connection through Hyperdrive, runs the work as this
+  // company inside one transaction (forTenant, so row-level security applies), and closes it.
+  const runDb: DbRunner = (fn) => withDb(env.HYPERDRIVE.connectionString, (db) => forTenant(db, identity.orgId, fn));
   registerSalesTools(server, identity.orgId, runDb);
   registerOrderTools(server, identity.orgId, runDb); // list_orders, get_sales_summary
   registerCreateOrderTool(server, identity.orgId, runDb); // create_order
