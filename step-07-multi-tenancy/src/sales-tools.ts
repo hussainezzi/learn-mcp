@@ -1,5 +1,6 @@
 import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
+import type { TenantContext } from "./tenant";
 import type { Queryable } from "./db";
 import {
   BUSINESS_QUESTIONS,
@@ -39,7 +40,8 @@ export function dbFailure(err: unknown) {
  * Registers the read-only sales tools. `orgId` is the caller's company from the verified token, never
  * a tool argument; every query is fixed SQL with it as $1, so the model can't run SQL or see another company.
  */
-export function registerSalesTools(server: McpServer, orgId: string, runDb: DbRunner): void {
+export function registerSalesTools(server: McpServer, ctx: TenantContext, runDb: DbRunner): void {
+  const { orgId } = ctx; // the caller's company, from the tenant context (never a tool argument)
   server.registerTool(
     "describe_schema",
     {

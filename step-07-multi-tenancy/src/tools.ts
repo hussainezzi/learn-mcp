@@ -1,6 +1,6 @@
 import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
-import type { Identity } from "./identity";
+import type { TenantContext } from "./tenant";
 
 /**
  * A summary line, then the same data as JSON text (some clients show the model only the text),
@@ -38,7 +38,7 @@ export interface CompanyMember {
  */
 export function registerAdminTools(
   server: McpServer,
-  identity: Identity,
+  ctx: TenantContext,
   loadMembers: (orgId: string) => Promise<CompanyMember[]>,
 ): void {
   server.registerTool(
@@ -54,12 +54,12 @@ export function registerAdminTools(
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
     async () => {
-      if (identity.role !== "admin") {
+      if (ctx.role !== "admin") {
         return fail(
           "Forbidden (403): only company admins can list the company's members. You are signed in as a member. Ask an admin of your company if you need this list.",
         );
       }
-      const members = await loadMembers(identity.orgId);
+      const members = await loadMembers(ctx.orgId);
       return ok(`Your company has ${members.length} member(s).`, { members });
     },
   );

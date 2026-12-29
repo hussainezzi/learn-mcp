@@ -1,6 +1,7 @@
 // The order tools: list_orders (one page at a time) and get_sales_summary (totals that fit in context).
 import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
+import type { TenantContext } from "./tenant";
 import { LIST_ORDERS_SQL } from "./order-queries";
 import { BUSINESS_QUESTIONS } from "./sales-queries";
 import { type DbRunner, READ_ONLY, dbFailure, isoDate, rows } from "./sales-tools";
@@ -55,10 +56,11 @@ interface OrderRow {
 /**
  * Registers list_orders and get_sales_summary.
  * @param server the MCP server to add the tools to
- * @param orgId  the caller's company, from the verified token (never a tool argument)
+ * @param ctx    the tenant context for this request (company, user, role, tier)
  * @param runDb  runs a function with a database connection for this call (withDb in production)
  */
-export function registerOrderTools(server: McpServer, orgId: string, runDb: DbRunner): void {
+export function registerOrderTools(server: McpServer, ctx: TenantContext, runDb: DbRunner): void {
+  const { orgId } = ctx; // the caller's company, from the tenant context (never a tool argument)
   server.registerTool(
     "list_orders",
     {

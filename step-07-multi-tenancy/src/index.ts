@@ -4,7 +4,7 @@ import { McpServer, type McpRequestContext } from "@modelcontextprotocol/server"
 import { requireMcpAuth } from "@better-auth/mcp";
 import { oauthProviderAuthServerMetadata, oauthProviderOpenIdConfigMetadata } from "@better-auth/oauth-provider";
 import { AUTH_BASE_PATH, MCP_RESOURCE, auth } from "./auth";
-import { resolveIdentity, type Identity } from "./identity";
+import { resolveTenant, type TenantContext } from "./tenant";
 import { consentPage, loginPage } from "./pages";
 import { forTenant, withDb } from "./db";
 import { registerCreateOrderTool } from "./create-order-tool";
@@ -25,23 +25,23 @@ async function loadMembers(orgId: string): Promise<CompanyMember[]> {
 }
 
 /**
- * Built for every request: a new McpServer for this caller only. The identity comes from the
+ * Built for every request: a new McpServer for this caller only. The tenant context comes from the
  * verified token (passed in as authInfo by the auth wrapper below), so every tool, resource and
  * prompt is already limited to this user's company.
  */
 function buildServer(ctx: McpRequestContext): McpServer {
-  const identity = ctx.authInfo?.extra?.identity as Identity | undefined;
-  if (!identity) throw new Error("MCP request reached the server without a verified identity");
+  const tenant = ctx.authInfo?.extra?.tenant as TenantContext | undefined;
+  if (!tenant) throw new Error("MCP request reached the server without a tenant context");
 
   const server = new McpServer({ name: "learn-mcp-step-07", version: "0.7.0" });
-  registerAdminTools(server, identity, loadMembers);
+  registerAdminTools(server, tenant, loadMembers);
   // The company comes from the verified token. Each tool call opens one Neon connection and closes it.
   // runDb: given a tool's database work, opens a connection through Hyperdrive, runs the work as this
   // company inside one transaction (forTenant, so row-level security applies), and closes it.
-  const runDb: DbRunner = (fn) => withDb(env.HYPERDRIVE.connectionString, (db) => forTenant(db, identity.orgId, fn));
-  registerSalesTools(server, identity.orgId, runDb);
-  registerOrderTools(server, identity.orgId, runDb); // list_orders, get_sales_summary
-  registerCreateOrderTool(server, identity.orgId, runDb); // create_order
+  const runDb: DbRunner = (fn) => withDb(env.HYPERDRIVE.connectionString, (db) => forTenant(db, tenant.orgId, fn));
+  registerSalesTools(server, tenant, runDb);
+  registerOrderTools(server, tenant, runDb); // list_orders, get_sales_summary
+  registerCreateOrderTool(server, tenant, runDb); // create_order
   return server;
 }
 
@@ -56,8 +56,8 @@ const mcpHandler = createMcpHandler(buildServer, { route: "/mcp", legacy: "rejec
 const protectedMcp = requireMcpAuth(
   auth,
   async (request, claims) => {
-    const identity = await resolveIdentity(env.AUTH_DB, claims);
-    if (!identity) {
+    const tenant = await resolveTenant(env.AUTH_DB, claims); // once per request: company, user, role, tier
+    if (!tenant) {
       return Response.json(
         { jsonrpc: "2.0", id: null, error: { code: -32001, message: "Forbidden: you are not a member of the company in this token. Reconnect to sign in again." } },
         { status: 403 },
@@ -65,7 +65,7 @@ const protectedMcp = requireMcpAuth(
     }
     const clientId = typeof claims.azp === "string" ? claims.azp : String(claims.client_id ?? "unknown");
     const scopes = typeof claims.scope === "string" ? claims.scope.split(" ") : [];
-    return mcpHandler.fetch(request, { authInfo: { token: "", clientId, scopes, extra: { identity } } });
+    return mcpHandler.fetch(request, { authInfo: { token: "", clientId, scopes, extra: { tenant } } });
   },
   { resource: MCP_RESOURCE },
 );

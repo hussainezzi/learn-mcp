@@ -1,6 +1,7 @@
 // create_order: records a new order and its lines for the user's company, all or nothing.
 import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
+import type { TenantContext } from "./tenant";
 import { FIND_CUSTOMER_SQL, FIND_PRODUCTS_SQL, INSERT_ORDER_ITEMS_SQL, INSERT_ORDER_SQL } from "./order-queries";
 import { type DbRunner, dbFailure, isoDate } from "./sales-tools";
 import { fail, ok } from "./tools";
@@ -28,10 +29,11 @@ const itemShape = z.object({
 /**
  * Registers create_order.
  * @param server the MCP server to add the tool to
- * @param orgId  the caller's company, from the verified token (never a tool argument)
+ * @param ctx    the tenant context for this request (company, user, role, tier)
  * @param runDb  runs a function with a database connection for this call
  */
-export function registerCreateOrderTool(server: McpServer, orgId: string, runDb: DbRunner): void {
+export function registerCreateOrderTool(server: McpServer, ctx: TenantContext, runDb: DbRunner): void {
+  const { orgId } = ctx; // the caller's company, from the tenant context (never a tool argument)
   server.registerTool(
     "create_order",
     {
