@@ -10,6 +10,7 @@ import { tenantRunner } from "./tenant-router";
 import { INVITATION_PATH, registerCompanyTools } from "./company-tools";
 import { registerCreateOrderTool } from "./create-order-tool";
 import { embedderFor } from "./embed";
+import { registerOrderFormTool } from "./order-form-tool";
 import { registerOrderTools } from "./order-tools";
 import { registerPolicyTools } from "./policy-tools";
 import { registerSalesTools } from "./sales-tools";
@@ -46,6 +47,7 @@ function buildServer(ctx: McpRequestContext): McpServer {
   const runDb = tenantRunner(tenant, env);
   registerSalesTools(server, tenant, runDb);
   registerOrderTools(server, tenant, runDb); // list_orders, get_sales_summary
+  registerOrderFormTool(server, tenant, runDb); // open_order_form (the order-entry widget)
   registerCreateOrderTool(server, tenant, runDb); // create_order
   // search_sales_policy, find_products: search by meaning with bge-m3 (the test embedder in tests)
   registerPolicyTools(server, tenant, runDb, embedderFor(env as { AI?: Ai; EMBEDDER?: string }));

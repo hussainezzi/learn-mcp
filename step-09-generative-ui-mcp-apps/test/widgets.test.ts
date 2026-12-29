@@ -3,7 +3,7 @@
 import { RESOURCE_MIME_TYPE } from "@modelcontextprotocol/ext-apps/server";
 import { describe, expect, it } from "vitest";
 import { WIDGETS } from "../src/widgets";
-import { rpc } from "./mcp-client";
+import { callTool, rpc } from "./mcp-client";
 
 describe("widget resources", () => {
   it("lists every widget as a ui:// resource", async () => {
@@ -26,11 +26,27 @@ describe("widget resources", () => {
 
 describe("tools linked to widgets", () => {
   // Which widget each tool shows. The host reads _meta.ui.resourceUri from tools/list.
-  const LINKS: Record<string, string> = { list_orders: WIDGETS.ordersTable.uri };
+  const LINKS: Record<string, string> = {
+    list_orders: WIDGETS.ordersTable.uri,
+    get_sales_summary: WIDGETS.salesChart.uri,
+    open_order_form: WIDGETS.orderForm.uri,
+  };
 
   it.each(Object.entries(LINKS))("%s names its widget in _meta.ui.resourceUri", async (tool, uri) => {
     const { message } = await rpc("tools/list");
     const found = (message.result.tools as { name: string; _meta?: { ui?: { resourceUri?: string } } }[]).find((t) => t.name === tool);
     expect(found?._meta?.ui?.resourceUri).toBe(uri);
+  });
+});
+
+describe("open_order_form", () => {
+  it("fills the form with the company's own customers and products, and reads only", async () => {
+    const { message } = await rpc("tools/list");
+    const tool = (message.result.tools as { name: string; annotations?: { readOnlyHint?: boolean } }[]).find((t) => t.name === "open_order_form");
+    expect(tool?.annotations?.readOnlyHint).toBe(true); // saving happens in create_order, never here
+    const r = await callTool("open_order_form", {});
+    expect(r.isError).toBeFalsy();
+    expect(Array.isArray(r.structuredContent.customers)).toBe(true);
+    expect(Array.isArray(r.structuredContent.products)).toBe(true);
   });
 });

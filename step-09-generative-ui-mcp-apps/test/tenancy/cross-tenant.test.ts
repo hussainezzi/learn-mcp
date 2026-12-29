@@ -44,6 +44,7 @@ describe("every tool, as A", () => {
       ["get_sales_summary", { groupBy: "customer", limit: 50 }],
       ["get_sales_summary", { groupBy: "product", limit: 50 }],
       ["get_company_settings", {}],
+      ["open_order_form", {}], // the order form's customer and product lists
       ["list_my_companies", {}],
       ["list_company_members", {}],
     ];

@@ -6,7 +6,9 @@
 // Only the standard @modelcontextprotocol/ext-apps APIs are used, so the same widget works in every host.
 import { RESOURCE_MIME_TYPE, registerAppResource } from "@modelcontextprotocol/ext-apps/server";
 import type { McpServer } from "@modelcontextprotocol/server";
+import orderFormHtml from "../widgets/dist/order-form/index.html?raw";
 import ordersTableHtml from "../widgets/dist/orders-table/index.html?raw";
+import salesChartHtml from "../widgets/dist/sales-chart/index.html?raw";
 
 /** One widget: its ui:// address, a short name for the host's resource list, and its page. */
 export interface Widget { uri: string; name: string; description: string; html: string }
@@ -17,6 +19,18 @@ export const WIDGETS = {
     name: "Orders table",
     description: "A table of the company's orders, one page at a time.",
     html: ordersTableHtml,
+  },
+  salesChart: {
+    uri: "ui://stockroom/sales-chart.html",
+    name: "Sales chart",
+    description: "A bar chart of the company's revenue by month, product or customer.",
+    html: salesChartHtml,
+  },
+  orderForm: {
+    uri: "ui://stockroom/order-form.html",
+    name: "Order form",
+    description: "A form to enter a new order, which saves it with create_order.",
+    html: orderFormHtml,
   },
 } as const satisfies Record<string, Widget>;
 

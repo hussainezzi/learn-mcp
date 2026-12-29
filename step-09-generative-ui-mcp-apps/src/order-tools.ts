@@ -120,12 +120,13 @@ export function registerOrderTools(server: McpServer, ctx: TenantContext, runDb:
     },
   );
 
-  server.registerTool(
+  registerAppTool(
+    server,
     "get_sales_summary",
     {
       title: "Sales summary",
       description:
-        "Summarize the user's company's sales for a period, grouped by month, product or customer: revenue, orders and units for each group, plus the period's totals (Pakistani rupees). " +
+        "Summarize the user's company's sales for a period, grouped by month, product or customer, shown to the user as a bar chart: revenue, orders and units for each group, plus the period's totals (Pakistani rupees). " +
         "Use this for totals and trends rather than paging through list_orders.",
       inputSchema: z.object({
         groupBy: z.enum(groupByNames).describe("How to group the totals: month, product or customer"),
@@ -139,6 +140,7 @@ export function registerOrderTools(server: McpServer, ctx: TenantContext, runDb:
         totals: z.object({ orders: z.number(), revenue: z.number(), average_order_value: z.number() }),
       }),
       annotations: { title: "Sales summary", ...READ_ONLY },
+      _meta: { ui: { resourceUri: WIDGETS.salesChart.uri } }, // shown as the sales chart widget
     },
     async ({ groupBy, from, to, limit }) => {
       if (from && to && from > to) return fail(`The range starts (${from}) after it ends (${to}). Swap the dates and try again.`);
