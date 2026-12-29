@@ -12,6 +12,8 @@ export interface TenantContext {
   userId: string;
   role: Role;
   tier: Tier;
+  /** The Hyperdrive binding that reaches this company's database: HYPERDRIVE for the shared tier. */
+  databaseBinding: string;
 }
 
 /**
@@ -36,12 +38,20 @@ export async function resolveTenant(db: D1Database, claims: Record<string, unkno
 
   // A member may hold several roles ("admin,member"); admin wins.
   const role: Role = row.role.split(",").map((r) => r.trim()).includes("admin") ? "admin" : "member";
-  return { orgId, userId, role, tier: await tierOf(db, orgId) };
+  return { orgId, userId, role, ...(await placementOf(db, orgId)) };
 }
 
-/** The company's tier. Until the tenants table exists (instruction 4), every company is shared. */
-async function tierOf(_db: D1Database, _orgId: string): Promise<Tier> {
-  return "shared";
+/** The shared tier's Hyperdrive binding. */
+export const SHARED_BINDING = "HYPERDRIVE";
+
+/** Where the company's data lives, from the tenants table (migration 0002). No row: the shared tier. */
+async function placementOf(db: D1Database, orgId: string): Promise<{ tier: Tier; databaseBinding: string }> {
+  const row = await db
+    .prepare(`SELECT "tier", "database_binding" FROM "tenants" WHERE "org_id" = ?`)
+    .bind(orgId)
+    .first<{ tier: Tier; database_binding: string | null }>();
+  if (row?.tier === "dedicated" && row.database_binding) return { tier: "dedicated", databaseBinding: row.database_binding };
+  return { tier: "shared", databaseBinding: SHARED_BINDING };
 }
 
 // ---- Tenant-scoped names, for the storage and background work later steps add ----

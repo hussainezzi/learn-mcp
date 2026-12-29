@@ -6,10 +6,10 @@ import { oauthProviderAuthServerMetadata, oauthProviderOpenIdConfigMetadata } fr
 import { AUTH_BASE_PATH, MCP_RESOURCE, auth } from "./auth";
 import { resolveTenant, type TenantContext } from "./tenant";
 import { consentPage, loginPage } from "./pages";
-import { forTenant, withDb } from "./db";
+import { tenantRunner } from "./tenant-router";
 import { registerCreateOrderTool } from "./create-order-tool";
 import { registerOrderTools } from "./order-tools";
-import { type DbRunner, registerSalesTools } from "./sales-tools";
+import { registerSalesTools } from "./sales-tools";
 import { registerAdminTools, type CompanyMember } from "./tools";
 
 /** The members of one company, for the admin tool. */
@@ -35,10 +35,10 @@ function buildServer(ctx: McpRequestContext): McpServer {
 
   const server = new McpServer({ name: "learn-mcp-step-07", version: "0.7.0" });
   registerAdminTools(server, tenant, loadMembers);
-  // The company comes from the verified token. Each tool call opens one Neon connection and closes it.
-  // runDb: given a tool's database work, opens a connection through Hyperdrive, runs the work as this
-  // company inside one transaction (forTenant, so row-level security applies), and closes it.
-  const runDb: DbRunner = (fn) => withDb(env.HYPERDRIVE.connectionString, (db) => forTenant(db, tenant.orgId, fn));
+  // runDb: given a tool's database work, the tenant router opens a connection to THIS company's
+  // database (shared or dedicated, through Hyperdrive), runs the work as this company inside one
+  // transaction (forTenant, so row-level security applies), and closes it. Tools never see which.
+  const runDb = tenantRunner(tenant, env);
   registerSalesTools(server, tenant, runDb);
   registerOrderTools(server, tenant, runDb); // list_orders, get_sales_summary
   registerCreateOrderTool(server, tenant, runDb); // create_order

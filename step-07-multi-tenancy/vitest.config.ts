@@ -14,7 +14,10 @@ export default defineConfig({
       miniflare: {
         // The Worker's HYPERDRIVE binding, in tests: the Docker Postgres as the least-privilege
         // stockroom_app role, so the tools run with exactly the rights they have in production.
-        hyperdrives: { HYPERDRIVE: TEST_DB.connectorUrl() },
+        hyperdrives: {
+          HYPERDRIVE: TEST_DB.connectorUrl(), // the shared tier
+          HYPERDRIVE_ENTERPRISE: TEST_DB.connectorUrl("dedicated"), // a dedicated company's own database
+        },
         bindings: {
           TEST_MIGRATIONS: migrations,
           // Test-only values: the tests call the Worker at https://example.com.
@@ -24,6 +27,9 @@ export default defineConfig({
           DATABASE_URL: TEST_DB.url("app"),
           // The owner (app_owner), as on Neon: what the seed and migration scripts connect as.
           OWNER_DATABASE_URL: TEST_DB.ownerUrl(),
+          // The dedicated database, as its owner (seeding) and as the superuser (checks).
+          DEDICATED_OWNER_DATABASE_URL: TEST_DB.ownerUrl("dedicated"),
+          DEDICATED_DATABASE_URL: TEST_DB.url("dedicated"),
           RUNNER_DATABASE_URL: TEST_DB.url("runner"),
           // The real migration files, read here in Node, for the runner tests inside the Worker.
           PG_MIGRATIONS: readMigrations("./db/migrations").map((m) => ({ ...m })),

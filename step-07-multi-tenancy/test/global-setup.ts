@@ -61,12 +61,16 @@ export default async function setup(): Promise<() => void> {
     await c.query(`CREATE ROLE app_owner LOGIN CREATEROLE PASSWORD '${TEST_DB.ownerPassword}'`);
     await c.query("CREATE DATABASE app OWNER app_owner");
     await c.query("CREATE DATABASE runner");
+    // dedicated: a second tenant database, like the enterprise company's own Neon project.
+    await c.query("CREATE DATABASE dedicated OWNER app_owner");
   });
   await run(TEST_DB.ownerUrl(), async (c) => {
     await migrate(c, readMigrations("db/migrations")); // creates the stockroom_app role too (0005)
     // Give the connector role a test password, as scripts/set-connector-password.ts does on Neon.
     await c.query(`ALTER ROLE stockroom_app PASSWORD '${TEST_DB.connectorPassword}'`);
   });
+  // The same numbered migrations on the dedicated database, as npm run db:migrate:all does on Neon.
+  await run(TEST_DB.ownerUrl("dedicated"), (c) => migrate(c, readMigrations("db/migrations")));
 
   return () => {
     try {

@@ -43,7 +43,7 @@ describe("resolveTenant", () => {
   it("resolves company, user, role and tier for a member, and nothing for a token with no company", async () => {
     const user = await signUp("Resolver");
     expect(await resolveTenant(env.AUTH_DB, { sub: user.userId, org_id: user.orgId })).toEqual({
-      orgId: user.orgId, userId: user.userId, role: "admin", tier: "shared",
+      orgId: user.orgId, userId: user.userId, role: "admin", tier: "shared", databaseBinding: "HYPERDRIVE",
     });
     expect(await resolveTenant(env.AUTH_DB, { sub: user.userId })).toBeNull();
   });

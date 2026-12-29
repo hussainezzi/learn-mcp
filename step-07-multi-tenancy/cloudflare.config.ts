@@ -26,6 +26,12 @@ export default defineConfig({
         // password, so it comes from the environment (HYPERDRIVE_LOCAL_URL), never from this file.
         dev: { connectionString: process.env.HYPERDRIVE_LOCAL_URL },
       }),
+      // The enterprise company's OWN database (a separate Neon project), through its own Hyperdrive
+      // config with caching off. The tenants table (D1) names this binding for that company only.
+      HYPERDRIVE_ENTERPRISE: bindings.hyperdrive({
+        id: "050ffda32a7943ff85c88e5c11a93dfb", // its own Hyperdrive config (not a secret)
+        dev: { connectionString: process.env.HYPERDRIVE_ENTERPRISE_LOCAL_URL },
+      }),
     },
   },
 });

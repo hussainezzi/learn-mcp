@@ -15,3 +15,8 @@ CONNECTOR_PASSWORD=replace-with-a-random-password
 # What the Worker's HYPERDRIVE binding uses under `npm run dev`: the connector role on the dev branch.
 # Production goes through the Hyperdrive config instead (its ID is in cloudflare.config.ts).
 HYPERDRIVE_LOCAL_URL=postgresql://stockroom_app:password@your-dev-branch-host-pooler.neon.tech/neondb?sslmode=require
+# The enterprise company's own database (Neon project stockroom-enterprise): the OWNER role, for
+# npm run db:migrate:all only.
+ENTERPRISE_DATABASE_URL=postgresql://neondb_owner:password@your-enterprise-host-pooler.neon.tech/neondb?sslmode=require
+# What HYPERDRIVE_ENTERPRISE uses under npm run dev: the connector role on the enterprise database.
+HYPERDRIVE_ENTERPRISE_LOCAL_URL=postgresql://stockroom_app:password@your-enterprise-host-pooler.neon.tech/neondb?sslmode=require
