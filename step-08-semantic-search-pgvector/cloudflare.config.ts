@@ -18,6 +18,8 @@ export default defineConfig({
       }),
       // Workers KV: a short-lived cache of each company's settings, under org:<orgId>:settings.
       SETTINGS_CACHE: bindings.kv({ id: "90558273ab44481cafd37f3065446af0" }),
+      // Workers AI: runs the bge-m3 embedding model (src/embed.ts) for search by meaning.
+      AI: bindings.ai(),
       // Secrets: values come from .dev.vars locally and from Cloudflare secrets in production.
       BETTER_AUTH_SECRET: bindings.secret(),
       // Postgres through Hyperdrive: a pool of connections to the step-08 Neon branch, as the

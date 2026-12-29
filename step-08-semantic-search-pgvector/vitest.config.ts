@@ -11,6 +11,9 @@ export default defineConfig({
   plugins: [
     cloudflareTest({
       config: true, // reads cloudflare.config.ts
+      // No remote bindings: tests and CI never reach Cloudflare, so they need no network and no login.
+      // The AI binding is never called in tests, because EMBEDDER below picks the test embedder.
+      remoteBindings: false,
       miniflare: {
         // The Worker's HYPERDRIVE binding, in tests: the Docker Postgres as the least-privilege
         // stockroom_app role, so the tools run with exactly the rights they have in production.
@@ -20,6 +23,8 @@ export default defineConfig({
         },
         bindings: {
           TEST_MIGRATIONS: migrations,
+          // The deterministic test embedder (src/embed.ts), instead of bge-m3 on Workers AI.
+          EMBEDDER: "test",
           // Test-only values: the tests call the Worker at https://example.com.
           BETTER_AUTH_URL: "https://example.com",
           BETTER_AUTH_SECRET: "test-secret-only-for-vitest-0123456789abcdef",

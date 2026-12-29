@@ -20,3 +20,9 @@ HYPERDRIVE_LOCAL_URL=postgresql://stockroom_app:password@your-dev-branch-host-po
 ENTERPRISE_DATABASE_URL=postgresql://neondb_owner:password@your-enterprise-host-pooler.neon.tech/neondb?sslmode=require
 # What HYPERDRIVE_ENTERPRISE uses under npm run dev: the connector role on the enterprise database.
 HYPERDRIVE_ENTERPRISE_LOCAL_URL=postgresql://stockroom_app:password@your-enterprise-host-pooler.neon.tech/neondb?sslmode=require
+
+# ---- npm run embed only: put these in a SEPARATE file, .dev.vars.embed (git-ignored) ----
+# A Cloudflare API token with the "Workers AI: Read" permission, and your account ID. Named so that cf
+# never reads it: cf uses any CLOUDFLARE_API_TOKEN it finds for deploys too.
+# WORKERS_AI_API_TOKEN=your-workers-ai-token
+# WORKERS_AI_ACCOUNT_ID=your-account-id
