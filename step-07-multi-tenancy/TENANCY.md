@@ -43,6 +43,14 @@ Neon's own guide recommends a project per tenant where possible. The book (19.7)
   `invite_member` returns the link for the admin to pass on; the invitee opens it, signs in on the server's own page, and accepts.
 - The company picker appears after sign-in only for a user in more than one company. It is shown on every connect, so reconnecting is how a user switches; the token that comes out speaks for the chosen company only.
 
+## Per-company single sign-on (optional, not built)
+
+Not built in this step: it needs a real company identity provider (a Microsoft Entra ID or Google Workspace tenant, or an Okta or Auth0 developer account) to demo in Claude and ChatGPT, and nothing else in the step depends on it. This is how it would work with Better Auth's SSO plugin (`@better-auth/sso`).
+
+- **The setup.** An admin of the company registers its OIDC provider with `POST /api/auth/sso/register`, passing its issuer, its email domain (for example `bigretail.com`) and `organizationId`. That links the provider to that one company. With `organizationProvisioning: { defaultRole: "member" }`, anyone who signs in through it is added to the company as a member. A `getRole` hook could make members of an IdP group such as `stockroom-admins` admins. Domain verification (a DNS record) would stop a company claiming a domain it doesn't own.
+- **How it differs from step 4's SSO.** Step 4 described SSO only as *another way to prove who you are* on our `/login` page: the person still landed in their own personal company. Here the provider *belongs to a company*. Signing in through it decides both who you are and which company you join, so the company's IT team controls who gets in, and removing someone from the IdP stops their next sign-in. Either way the connector's OAuth flow, our token, the tenant context and the role checks stay exactly the same. SSO only changes how the person proves who they are and how they become a member.
+- **Someone in two companies.** SSO adds a membership; it doesn't replace the others. A contractor who signs in through BigRetail's provider and was also invited into a small distributor belongs to both. After sign-in they get the company picker, and each token still speaks for the one company they chose. BigRetail's provider can only add people to BigRetail, never to the distributor. If BigRetail's IdP removes them, they can no longer sign in *through it*, but an invitation-based membership elsewhere is unaffected. If BigRetail requires SSO, an admin would also have to remove the person's BigRetail membership (`remove_member`) to cut off a token they already hold, and the per-request membership check makes that take effect on the next call.
+
 ## How each piece gets the company (as built)
 
 | Piece | How |
@@ -54,4 +62,25 @@ Neon's own guide recommends a project per tenant where possible. The book (19.7)
 
 ## Test results
 
-To be filled in after the cross-tenant suite (instruction 7).
+`test/tenancy/` runs with `npm test`, against real Postgres 17 (a shared and a dedicated database) and real Better Auth sign-in. Three companies:
+- **A**, the attacker, on the shared tier;
+- **B**, on the dedicated tier, in its own database;
+- **C**, on the shared tier, in A's database.
+
+B and C each have rows marked `B-ONLY` or `C-ONLY`, so any leak is visible.
+
+**Run on 29 December 2026: 16 of 16 attacks failed, as they must.** The full suite passed 115 of 115.
+
+| Attack, as A | Result |
+|---|---|
+| Every read tool, with B's and C's customer and product names as filters | No marker, company ID or email of B or C in any reply |
+| `create_order` with B's or C's customer or product | "No customer named…" or "No product named…", the same as for a made-up name |
+| `remove_member` with B's or C's email; `update_company_settings` | "No member of this company…"; B's and C's settings unchanged |
+| A tool argument naming a company, user, tenant or SQL | No tool has one |
+| A `list_orders` cursor built from B's and C's real order IDs | Only A's own orders come back; a cursor the server didn't make is refused |
+| Guessed resource and prompt URIs (`stockroom://org/<B>/orders`, `note://<C>/1`) | None listed; reading one is an error with no data |
+| KV: B's and C's cache entries filled with other values | A reads its own settings only; A's update clears only A's key; a key that tries to reach into B's space is refused |
+| A query with its `WHERE` removed, run as the connector role | Shared DB: only A's rows. Dedicated DB: nothing. No company set: nothing in either |
+| Pick B's or C's company on the company picker, or set it active in a browser | Refused |
+| A token with B's `org_id` swapped in | 401: the signature no longer matches |
+| A removed member's token | 403 on the next `tools/list`, `tools/call` and `resources/list` |

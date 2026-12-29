@@ -37,5 +37,6 @@ export default defineConfig({
       },
     }),
   ],
-  test: { globalSetup: ["./test/global-setup.ts"], setupFiles: ["./test/setup.ts"] },
+  // 30s per test: the matrix and cross-tenant tests make dozens of real MCP calls each.
+  test: { globalSetup: ["./test/global-setup.ts"], setupFiles: ["./test/setup.ts"], testTimeout: 30_000 },
 });
