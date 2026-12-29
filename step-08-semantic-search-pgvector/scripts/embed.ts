@@ -7,48 +7,14 @@
 // It runs on your machine, so it reaches Workers AI over its REST API with an API token, read from
 // .dev.vars.embed (git-ignored) as WORKERS_AI_API_TOKEN and WORKERS_AI_ACCOUNT_ID. Not CLOUDFLARE_API_TOKEN:
 // cf would pick that name up and use it for deploys too. EMBEDDER=test uses the offline test embedder.
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { Client } from "pg";
-import { checkVectors, EMBEDDING_MODEL, type Embedder, testEmbedder } from "../src/embed";
+import { testEmbedder } from "../src/embed";
 import { splitPolicy } from "../src/policy-split";
 import { embedProducts, replaceDocument } from "../src/policy-store";
 import { devVar } from "./database-url";
 import { TENANT_DATABASES } from "./tenant-databases";
-
-const BATCH = 50; // texts per Workers AI request
-
-/** A value from the environment, or from the git-ignored .dev.vars.embed file. */
-function embedVar(name: string): string {
-  if (process.env[name]) return process.env[name] as string;
-  const text = existsSync(".dev.vars.embed") ? readFileSync(".dev.vars.embed", "utf8") : "";
-  const value = text.match(new RegExp(`^${name}\\s*=\\s*(.+)$`, "m"))?.[1].trim().replace(/^["']|["']$/g, "");
-  if (!value) throw new Error(`${name} is not set. Put it in .dev.vars.embed (see .dev.vars.example).`);
-  return value;
-}
-
-/** bge-m3 through the Workers AI REST API, in batches. */
-function restEmbedder(): Embedder {
-  const url = `https://api.cloudflare.com/client/v4/accounts/${embedVar("WORKERS_AI_ACCOUNT_ID")}/ai/run/${EMBEDDING_MODEL}`;
-  const token = embedVar("WORKERS_AI_API_TOKEN");
-  return {
-    model: EMBEDDING_MODEL,
-    async embed(texts) {
-      const out: number[][] = [];
-      for (let i = 0; i < texts.length; i += BATCH) {
-        const batch = texts.slice(i, i + BATCH);
-        const res = await fetch(url, {
-          method: "POST",
-          headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-          body: JSON.stringify({ text: batch }),
-        });
-        if (!res.ok) throw new Error(`Workers AI refused the request: HTTP ${res.status}. Check the token's Workers AI permission.`);
-        const body = (await res.json()) as { result?: { data?: unknown } };
-        out.push(...checkVectors(body.result?.data, batch.length));
-      }
-      return out;
-    },
-  };
-}
+import { restEmbedder } from "./workers-ai";
 
 /** The owner's connection string for the chosen database (migration-script rights, from .dev.vars). */
 function ownerUrl(database: string): string {

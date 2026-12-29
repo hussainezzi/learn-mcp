@@ -14,7 +14,8 @@
     "auth:migrate": "cf d1 migrations apply c592ff65-80d2-4758-99de-911a71fa0c88 --dir migrations",
     "db:connector-password": "tsx scripts/set-connector-password.ts",
     "db:migrate:all": "tsx scripts/migrate-all.ts",
-    "embed": "tsx scripts/embed.ts"
+    "embed": "tsx scripts/embed.ts",
+    "eval:retrieval": "tsx scripts/eval-retrieval.ts"
   },
   "dependencies": {
     "@better-auth/cimd": "^1.7.32",

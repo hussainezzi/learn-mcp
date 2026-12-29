@@ -1,0 +1,27 @@
+# Step 8 in CI: the typecheck and every test, including the retrieval question set with the test
+# embedder (test/retrieval-eval.test.ts). It needs no network beyond npm and Docker Hub, and no
+# Cloudflare login or secrets: Postgres with pgvector runs in Docker, and nothing calls Workers AI.
+name: step-08
+
+on:
+  push:
+    paths: ["step-08-semantic-search-pgvector/**", ".github/workflows/step-08.yml"]
+  pull_request:
+    paths: ["step-08-semantic-search-pgvector/**", ".github/workflows/step-08.yml"]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: step-08-semantic-search-pgvector
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: step-08-semantic-search-pgvector/package-lock.json
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test # fails if the question set scores below evals/baseline.json

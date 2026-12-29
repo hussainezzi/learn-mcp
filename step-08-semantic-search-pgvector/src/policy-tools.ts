@@ -3,7 +3,8 @@
 // forTenant), so row-level security limits it to that company's rows. No tool takes a company.
 import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
-import { type Embedder, EMBEDDING_MODEL, TEST_MODEL, toPgVector } from "./embed";
+import { type Embedder, toPgVector } from "./embed";
+import { nearestPassages, THRESHOLDS } from "./policy-search";
 import { type DbRunner, dbFailure, READ_ONLY } from "./sales-tools";
 import type { TenantContext } from "./tenant";
 import { forbidden } from "./company-tools";
@@ -11,12 +12,6 @@ import { splitPolicy } from "./policy-split";
 import { replaceDocument } from "./policy-store";
 import { fail, ok } from "./tools";
 
-/**
- * The lowest similarity (1 - cosine distance) that still counts as "the policies cover this", per model.
- * Below it the search abstains. bge-m3's value is set from the question set (evals/retrieval.json).
- */
-export const THRESHOLDS: Record<string, number> = { [EMBEDDING_MODEL]: 0.5, [TEST_MODEL]: 0.3 };
-const POLICY_RESULTS = 3;
 const PRODUCT_RESULTS = 5;
 /** Limits on one document, so a single call can't run up a large embedding bill or a huge transaction. */
 export const MAX_DOCUMENT_CHARS = 20_000;
@@ -25,22 +20,6 @@ export const MAX_RULES = 100;
 export const NOT_COVERED =
   "The company's policies don't cover this. Tell the user plainly that their policies don't say, " +
   "and do NOT answer from general knowledge or guess a rule.";
-
-export interface PolicyHit { title: string; file: string; line: number; content: string; similarity: number }
-
-/** The nearest passages for this company and this model, best first. */
-export async function nearestPassages(runDb: DbRunner, orgId: string, embedder: Embedder, question: string, limit = POLICY_RESULTS): Promise<PolicyHit[]> {
-  const [vector] = await embedder.embed([question]);
-  return runDb(async (db) => (await db.query<PolicyHit>(
-    `SELECT d.title, d.file, p.line, p.content,
-            round((1 - (p.embedding <=> $2::vector))::numeric, 3)::float8 AS similarity
-       FROM sales.policy_passages p
-       JOIN sales.policy_documents d ON d.org_id = p.org_id AND d.document_id = p.document_id
-      WHERE p.org_id = $1 AND p.embedding_model = $3       -- this company, and only vectors from the same model
-      ORDER BY p.embedding <=> $2::vector                 -- nearest first (an index can serve this order)
-      LIMIT $4`,
-    [orgId, toPgVector(vector), embedder.model, limit])).rows);
-}
 
 export function registerPolicyTools(server: McpServer, ctx: TenantContext, runDb: DbRunner, embedder: Embedder): void {
   const { orgId } = ctx;
