@@ -84,8 +84,21 @@ So the matrix proves the *database* guard works, and the query check proves the 
 - the gaps;
 - the step 5 tests.
 
+## Results (deployed 29 December 2026)
+
+- Migrations `0005` and `0006` applied to the `step-06` production branch; the Worker deployed with `BETTER_AUTH_SECRET` as a Cloudflare secret.
+- `POST /mcp` without a token returns 401; `/.well-known/oauth-protected-resource` points to the server's own sign-in.
+- A fresh company ("Hussain's company") signed up and was seeded with 166 orders.
+- **Claude** (`claude-sign-in.png`, `claude.png`): signed in, then `create_order` found Ali Traders and both products, priced the lines at today's list prices (total Rs 5,850) and asked before saving.
+- **ChatGPT** (`chatgpt.png`): signed in with the same account; the sales summary shows the company's own 166 orders, Rs 65.15 lakh revenue, and a monthly breakdown.
+- **Hyperdrive in use:** `pg_stat_activity` on the production branch showed 4 open connections as `stockroom_app`: Hyperdrive's pool, held open for the Worker.
+
 ## Practice answers
 
 
 ## Reflection
+
+The biggest lesson for me was Hyperdrive. Before, every tool call opened its own new connection to Neon. With many customers at once, that would pile up until the database hit its connection limit and started refusing people. Hyperdrive sits in between: it keeps up to 20 connections to the database already open and lends them out. When more requests arrive than there are free connections, Hyperdrive makes them wait in a queue for a free connection, so the database is never overloaded and keeps serving everyone. Each call is also faster, because it skips the slow login handshake.
+
+I also learned that one lock isn't enough. The code filters every query by company, and now the database itself (row-level security) hides other companies' rows too. The planted bugs showed why both are needed: a missing filter in the code was invisible while the database lock held, and only a check that reads the queries themselves caught it.
 
