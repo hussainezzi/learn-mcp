@@ -1,0 +1,10 @@
+.summary { margin: 0 0 10px; }
+.scroll { overflow-x: auto; border: 1px solid var(--border); border-radius: var(--radius); }
+table { width: 100%; border-collapse: collapse; }
+th, td { padding: 7px 10px; text-align: left; white-space: nowrap; border-bottom: 1px solid var(--border); }
+th { background: var(--bg-soft); font-weight: 600; font-size: 13px; }
+tbody tr:last-child td { border-bottom: none; }
+tbody tr:hover { background: var(--bg-soft); }
+.num { text-align: right; font-variant-numeric: tabular-nums; }
+.ref { font-family: var(--font-mono, ui-monospace, monospace); font-size: 13px; }
+.footer { margin-top: 10px; display: flex; justify-content: flex-end; }

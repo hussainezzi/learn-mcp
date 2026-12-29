@@ -1,4 +1,5 @@
 // The order tools: list_orders (one page at a time) and get_sales_summary (totals that fit in context).
+import { registerAppTool } from "@modelcontextprotocol/ext-apps/server";
 import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import type { TenantContext } from "./tenant";
@@ -6,6 +7,7 @@ import { LIST_ORDERS_SQL } from "./order-queries";
 import { BUSINESS_QUESTIONS } from "./sales-queries";
 import { type DbRunner, READ_ONLY, dbFailure, isoDate, rows } from "./sales-tools";
 import { fail, ok } from "./tools";
+import { WIDGETS } from "./widgets";
 
 const DEFAULT_PAGE = 20; // orders per page when the model doesn't say
 const MAX_PAGE = 50;     // the most one page may hold, so a reply never floods the model's context
@@ -61,12 +63,15 @@ interface OrderRow {
  */
 export function registerOrderTools(server: McpServer, ctx: TenantContext, runDb: DbRunner): void {
   const { orgId } = ctx; // the caller's company, from the tenant context (never a tool argument)
-  server.registerTool(
+  // registerAppTool is registerTool plus the MCP Apps link: _meta.ui.resourceUri names the widget the
+  // host renders with this tool's result. Hosts without MCP Apps ignore it and show the text answer.
+  registerAppTool(
+    server,
     "list_orders",
     {
       title: "List orders",
       description:
-        "List the user's company's orders, newest first, one page at a time: each order's reference, date, customer, number of lines and total (Pakistani rupees). " +
+        "List the user's company's orders, newest first, one page at a time, shown to the user as an interactive orders table: each order's reference, date, customer, number of lines and total (Pakistani rupees). " +
         "Filter by date range, customer name or product name. If the result has a nextCursor, pass it back as cursor to get the next page; " +
         "for totals over many orders, use get_sales_summary instead of paging through everything.",
       inputSchema: z.object({
@@ -83,6 +88,7 @@ export function registerOrderTools(server: McpServer, ctx: TenantContext, runDb:
         pageRevenue: z.number(),           // the total of the orders on this page
       }),
       annotations: { title: "List orders", ...READ_ONLY },
+      _meta: { ui: { resourceUri: WIDGETS.ordersTable.uri } }, // shown as the orders table widget
     },
     // The handler gets the validated input as one object; we destructure the fields we need.
     async ({ from, to, customer, product, limit, cursor }) => {

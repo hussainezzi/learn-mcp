@@ -23,3 +23,14 @@ describe("widget resources", () => {
     expect(page.text).not.toMatch(/<link[^>]+rel=["']?stylesheet/i);
   });
 });
+
+describe("tools linked to widgets", () => {
+  // Which widget each tool shows. The host reads _meta.ui.resourceUri from tools/list.
+  const LINKS: Record<string, string> = { list_orders: WIDGETS.ordersTable.uri };
+
+  it.each(Object.entries(LINKS))("%s names its widget in _meta.ui.resourceUri", async (tool, uri) => {
+    const { message } = await rpc("tools/list");
+    const found = (message.result.tools as { name: string; _meta?: { ui?: { resourceUri?: string } } }[]).find((t) => t.name === tool);
+    expect(found?._meta?.ui?.resourceUri).toBe(uri);
+  });
+});
