@@ -1,6 +1,7 @@
 // The cross-tenant suite (book lessons 18.13 and 19.12): act as company A and try to reach company B
 // (dedicated tier, its own database) and company C (shared tier, A's database) through every tool,
 // resource and prompt, and every side door. Each test passes only if the attempt FAILS.
+import { WIDGETS } from "../../src/widgets";
 import { env } from "cloudflare:workers";
 import { beforeAll, describe, expect, it } from "vitest";
 import { type Queryable, withDb } from "../../src/db";
@@ -106,16 +107,19 @@ describe("guessed order IDs", () => {
 });
 
 describe("resource and prompt URIs", () => {
-  it("lists no resources or prompts, and refuses to read a guessed URI for another company", async () => {
-    for (const method of ["resources/list", "prompts/list"]) {
-      const { message } = await rpc(method, {}, co.a.token);
-      const items = message.result?.resources ?? message.result?.prompts ?? [];
-      expect(items, method).toEqual([]); // nothing to guess at; an error reply counts as empty too
-    }
+  it("lists only the shared widget pages and no prompts, and refuses to read a guessed URI for another company", async () => {
+    // The only resources are the ui:// widget pages (step 9): the same page for every company, holding
+    // no company data (the data arrives in each tool result). So there's nothing per-company to guess at.
+    const resources = (await rpc("resources/list", {}, co.a.token)).message.result?.resources ?? [];
+    expect((resources as { uri: string }[]).map((r) => r.uri).sort()).toEqual(Object.values(WIDGETS).map((w) => w.uri).sort());
+    const prompts = (await rpc("prompts/list", {}, co.a.token)).message.result?.prompts ?? [];
+    expect(prompts).toEqual([]); // an error reply counts as empty too
     for (const uri of [`stockroom://org/${co.b.orgId}/orders`, `note://${co.c.orgId}/1`]) {
       const { message } = await rpc("resources/read", { uri }, co.a.token);
       expect(message.error, uri).toBeDefined();
-      expect(leaksIn(JSON.stringify(message), co, [MARK.b])).toEqual([]);
+      // The "not found" reply may repeat the URI the caller sent (which holds B's ID they typed).
+      // Echoing the caller's own words reveals nothing, so drop them; any other trace of B is a leak.
+      expect(leaksIn(JSON.stringify(message).split(uri).join(""), co, [MARK.b])).toEqual([]);
     }
   });
 });

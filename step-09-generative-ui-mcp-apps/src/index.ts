@@ -14,6 +14,7 @@ import { registerOrderTools } from "./order-tools";
 import { registerPolicyTools } from "./policy-tools";
 import { registerSalesTools } from "./sales-tools";
 import { registerAdminTools, type CompanyMember } from "./tools";
+import { registerWidgets } from "./widgets";
 
 /** The members of one company, for the admin tool. */
 async function loadMembers(orgId: string): Promise<CompanyMember[]> {
@@ -37,6 +38,7 @@ function buildServer(ctx: McpRequestContext): McpServer {
   if (!tenant) throw new Error("MCP request reached the server without a tenant context");
 
   const server = new McpServer({ name: "learn-mcp-step-09", version: "0.9.0" });
+  registerWidgets(server); // the ui:// widget pages (MCP Apps), shown with tool results
   registerAdminTools(server, tenant, loadMembers);
   // runDb: given a tool's database work, the tenant router opens a connection to THIS company's
   // database (shared or dedicated, through Hyperdrive), runs the work as this company inside one
