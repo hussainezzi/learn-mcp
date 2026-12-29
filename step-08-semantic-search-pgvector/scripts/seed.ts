@@ -16,7 +16,7 @@ const DEMO_SNAPSHOT_SQL = `
     'categories', (SELECT coalesce(json_agg(name), '[]') FROM sales.categories WHERE org_id = $1),
     'customers',  (SELECT coalesce(json_agg(json_build_object('name', name, 'email', email, 'city', city)), '[]')
                      FROM sales.customers WHERE org_id = $1),
-    'products',   (SELECT coalesce(json_agg(json_build_object('name', p.name, 'category', c.name, 'list_price', p.list_price)), '[]')
+    'products',   (SELECT coalesce(json_agg(json_build_object('name', p.name, 'category', c.name, 'list_price', p.list_price, 'description', p.description)), '[]')
                      FROM sales.products p
                      JOIN sales.categories c ON c.org_id = p.org_id AND c.category_id = p.category_id
                     WHERE p.org_id = $1),
@@ -60,11 +60,12 @@ export async function seedCompany(client: Client, orgId: string): Promise<number
        SELECT $1, x.name, x.email, x.city FROM json_to_recordset($2::json -> 'customers') AS x(name text, email text, city text)
        ON CONFLICT (org_id, email) DO NOTHING`, [orgId, snapshot]);
     await client.query(
-      `INSERT INTO sales.products (org_id, name, category_id, list_price)
-       SELECT $1, x.name, c.category_id, x.list_price
-         FROM json_to_recordset($2::json -> 'products') AS x(name text, category text, list_price numeric)
+      `INSERT INTO sales.products (org_id, name, category_id, list_price, description)
+       SELECT $1, x.name, c.category_id, x.list_price, x.description
+         FROM json_to_recordset($2::json -> 'products') AS x(name text, category text, list_price numeric, description text)
          JOIN sales.categories c ON c.org_id = $1 AND c.name = x.category
-       ON CONFLICT (org_id, name) DO NOTHING`, [orgId, snapshot]);
+       -- a company seeded before descriptions existed gets them now; one it wrote itself is kept
+       ON CONFLICT (org_id, name) DO UPDATE SET description = coalesce(sales.products.description, EXCLUDED.description)`, [orgId, snapshot]);
     await client.query(
       `INSERT INTO sales.orders (org_id, order_ref, order_date, customer_id)
        SELECT $1, x.ref, x.date, cu.customer_id

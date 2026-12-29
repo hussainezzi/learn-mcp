@@ -51,7 +51,7 @@ export default async function setup(): Promise<() => void> {
   } catch {
     /* none */
   }
-  docker("run", "-d", "--rm", "--name", CONTAINER, "-p", `${TEST_DB.port}:5432`, "-e", `POSTGRES_PASSWORD=${TEST_DB.password}`, "postgres:17");
+  docker("run", "-d", "--rm", "--name", CONTAINER, "-p", `${TEST_DB.port}:5432`, "-e", `POSTGRES_PASSWORD=${TEST_DB.password}`, "pgvector/pgvector:pg17");
 
   await waitForPostgres(TEST_DB.url("postgres"));
   // app: migrated like a real branch. runner: empty, for the migration-runner tests.
@@ -64,6 +64,11 @@ export default async function setup(): Promise<() => void> {
     // dedicated: a second tenant database, like the enterprise company's own Neon project.
     await c.query("CREATE DATABASE dedicated OWNER app_owner");
   });
+  // pgvector: on Neon the owner may switch it on (migration 0008 does); here only the superuser can,
+  // so it is switched on first and the migration's CREATE EXTENSION IF NOT EXISTS finds it there.
+  for (const db of ["app", "dedicated", "runner"] as const) {
+    await run(TEST_DB.url(db), (c) => c.query("CREATE EXTENSION IF NOT EXISTS vector"));
+  }
   await run(TEST_DB.ownerUrl(), async (c) => {
     await migrate(c, readMigrations("db/migrations")); // creates the stockroom_app role too (0005)
     // Give the connector role a test password, as scripts/set-connector-password.ts does on Neon.

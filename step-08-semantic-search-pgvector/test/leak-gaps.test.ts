@@ -12,13 +12,13 @@ describe("row-level security is in force", () => {
       SELECT c.relname AS table, c.relrowsecurity AS enabled, c.relforcerowsecurity AS forced
         FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
        WHERE n.nspname = 'sales' AND c.relkind = 'r' ORDER BY 1`);
-    expect(tables).toHaveLength(6); // the five sales tables and company_settings (0007)
+    expect(tables).toHaveLength(8); // the five sales tables, company_settings (0007), policy_documents and policy_passages (0008)
     for (const t of tables) expect(t, t.table).toMatchObject({ enabled: true, forced: true });
 
     const policies = await q<{ table: string; roles: string[]; using_expr: string; check_expr: string }>(`
       SELECT tablename AS table, roles::text[] AS roles, qual AS using_expr, with_check AS check_expr
         FROM pg_policies WHERE schemaname = 'sales' ORDER BY 1`);
-    expect(policies).toHaveLength(6); // exactly one per table: no extra, looser policy
+    expect(policies).toHaveLength(8); // exactly one per table: no extra, looser policy
     for (const p of policies) {
       expect(p.roles, p.table).toEqual(["public"]); // applies to every role, the owner included
       expect(p.using_expr, p.table).toMatch(/org_id = current_setting\('app\.tenant_id'::text, true\)/);

@@ -45,7 +45,7 @@ describe("the sales tools", () => {
     const { structuredContent, isError } = r;
     expect(isError).toBeFalsy();
     const byName = Object.fromEntries(structuredContent.tables.map((t: { table: string }) => [t.table, t]));
-    expect(Object.keys(byName).sort()).toEqual(["categories", "company_settings", "customers", "order_items", "orders", "products"]);
+    expect(Object.keys(byName).sort()).toEqual(["categories", "company_settings", "customers", "order_items", "orders", "policy_documents", "policy_passages", "products"]);
     expect(byName.order_items.primaryKey).toEqual(["org_id", "order_id", "product_id"]);
     expect(byName.orders.foreignKeys).toEqual([{ columns: ["org_id", "customer_id"], references: "customers" }]);
     expect(byName.orders.rows).toBe(166);
