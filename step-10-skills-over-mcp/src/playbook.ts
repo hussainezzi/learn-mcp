@@ -71,6 +71,12 @@ ${data}
 - **signoffSteps**: before agreeing to a discount, special price or unusual order, list these steps in
   order and say they must be done first. Never mark a step as done yourself.
 - For discount and return rules, also check search_sales_policy, which cites the policy document and line.
+
+## Changing them
+
+Only a company admin can change these settings, with update_company_playbook. It replaces every field,
+so start from the values above: change only what the admin asked to change, keep the rest as they are,
+show the admin the full new playbook and get a yes before calling it.
 `;
 }
 

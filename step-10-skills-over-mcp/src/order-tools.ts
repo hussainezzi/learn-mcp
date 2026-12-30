@@ -129,7 +129,8 @@ export function registerOrderTools(server: McpServer, ctx: TenantContext, runDb:
       description:
         "Show the user's company's sales as a bar chart, grouped by month, product or customer, with the period's revenue, order count and average order (Pakistani rupees). " +
         "Use this when the user wants a CHART, TREND, BREAKDOWN or COMPARISON over time or across products or customers, e.g. 'how are sales trending?', 'sales by month this year', " +
-        "'chart my top products', 'compare customers'. Not for a list of individual orders (use list_orders).",
+        "'chart my top products', 'compare customers'. Not for a list of individual orders (use list_orders). " +
+        "For a full monthly review (several summaries, the month's orders and a written summary), follow the monthly-sales-review skill when it is available.",
       inputSchema: z.object({
         groupBy: z.enum(groupByNames).describe("How to group the totals: month, product or customer"),
         from: isoDate.optional().describe("Only count orders on or after this date (YYYY-MM-DD)"),
