@@ -33,7 +33,7 @@ describe("the stockroom_app connector role", () => {
              has_table_privilege(pg_get_userbyid(c.relowner), c.oid, 'TRUNCATE') AS owner_truncate
         FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
        WHERE n.nspname = 'sales' AND c.relkind = 'r'`);
-    expect(rows).toHaveLength(8); // the five business tables, company_settings and the two policy tables
+    expect(rows).toHaveLength(9); // the five business tables, company_settings, the two policy tables and company_playbooks
     for (const r of rows) expect(r, r.table).toMatchObject({ can_write: true, app_truncate: false, owner_truncate: false });
   });
 });

@@ -11,6 +11,7 @@ import { INVITATION_PATH, registerCompanyTools } from "./company-tools";
 import { registerCreateOrderTool } from "./create-order-tool";
 import { embedderFor } from "./embed";
 import { registerOrderFormTool } from "./order-form-tool";
+import { registerPlaybookTool } from "./playbook";
 import { registerOrderTools } from "./order-tools";
 import { registerPolicyTools } from "./policy-tools";
 import { registerSalesTools } from "./sales-tools";
@@ -39,18 +40,19 @@ function buildServer(ctx: McpRequestContext): McpServer {
   const tenant = ctx.authInfo?.extra?.tenant as TenantContext | undefined;
   if (!tenant) throw new Error("MCP request reached the server without a tenant context");
 
-  // extensions: the Skills over MCP extension, serving the skills this caller may see (src/skills.ts).
-  const server = new McpServer({ name: "learn-mcp-step-10", version: "0.10.0" }, { extensions: [skillsFor()] });
-  registerWidgets(server); // the ui:// widget pages (MCP Apps), shown with tool results
-  registerAdminTools(server, tenant, loadMembers);
   // runDb: given a tool's database work, the tenant router opens a connection to THIS company's
   // database (shared or dedicated, through Hyperdrive), runs the work as this company inside one
   // transaction (forTenant, so row-level security applies), and closes it. Tools never see which.
   const runDb = tenantRunner(tenant, env);
+  // extensions: the Skills over MCP extension, serving the skills this caller may see (src/skills.ts).
+  const server = new McpServer({ name: "learn-mcp-step-10", version: "0.10.0" }, { extensions: [skillsFor(tenant, runDb)] });
+  registerWidgets(server); // the ui:// widget pages (MCP Apps), shown with tool results
+  registerAdminTools(server, tenant, loadMembers);
   registerSalesTools(server, tenant, runDb);
   registerOrderTools(server, tenant, runDb); // list_orders, get_sales_summary
   registerOrderFormTool(server, tenant, runDb); // open_order_form (the order-entry widget)
   registerCreateOrderTool(server, tenant, runDb); // create_order
+  registerPlaybookTool(server, tenant, runDb); // update_company_playbook (admins only; feeds the company-playbook skill)
   // search_sales_policy, find_products: search by meaning with bge-m3 (the test embedder in tests)
   registerPolicyTools(server, tenant, runDb, embedderFor(env as { AI?: Ai; EMBEDDER?: string }));
   // list_my_companies, get/update_company_settings, invite_member, remove_member

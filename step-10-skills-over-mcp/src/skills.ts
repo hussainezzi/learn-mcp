@@ -6,7 +6,10 @@
 // for one company), and the cache scope (private, because the list will hold per-company skills).
 // Skill files live in src/skills/<name>/ next to the tools they use, and are built into the Worker.
 import { type Skill, type SkillSource, SkillsExtension, skillEntry } from "@modelcontextprotocol/server/ext/skills";
+import { loadPlaybook, renderPlaybook } from "./playbook";
+import type { DbRunner } from "./sales-tools";
 import monthlySalesReview from "./skills/monthly-sales-review/SKILL.md?raw";
+import type { TenantContext } from "./tenant";
 
 /** The first part of every skill URI: skill://stockroom/<skill>/SKILL.md. */
 export const SKILL_PREFIX = "stockroom";
@@ -42,12 +45,22 @@ function locate(uri: string, skills: ServedSkill[]): { skill: ServedSkill; file:
   return undefined;
 }
 
+/** The company-playbook skill's folder name; its URI is the same for every company, its content is not. */
+export const PLAYBOOK_SKILL = "company-playbook";
+
 /**
- * The skills one caller may see, as the SDK's SkillSource: list, get and read all answer from the same
- * set, so a URI that isn't in this caller's list can't be fetched or read either.
+ * The skills one caller may see, as the SDK's SkillSource: the shared skills, plus the caller's own
+ * company-playbook when its admin has set one. The company is the tenant context's (from the verified
+ * token), never a request argument. list, get and read all answer from the same set, so a URI that
+ * isn't in this caller's set can't be fetched or read either. The playbook is read once per request.
  */
-function skillSource(): SkillSource {
-  const mine = shared;
+function skillSource(tenant: TenantContext, runDb: DbRunner): SkillSource {
+  let skills: Promise<ServedSkill[]> | undefined;
+  const mine = () => (skills ??= (async () => {
+    const playbook = await runDb((db) => loadPlaybook(db, tenant.orgId));
+    const own = playbook ? [await serve({ name: PLAYBOOK_SKILL, files: { "SKILL.md": renderPlaybook(playbook) } })] : [];
+    return [...(await shared()), ...own];
+  })());
   return {
     async list() {
       return { skills: (await mine()).map((s) => s.entry) };
@@ -62,7 +75,7 @@ function skillSource(): SkillSource {
   };
 }
 
-/** The skills extension for one request's server: new McpServer(info, { extensions: [skillsFor()] }). */
-export function skillsFor(): SkillsExtension {
-  return new SkillsExtension({ source: skillSource(), baseUri: `skill://${SKILL_PREFIX}/`, cacheHint: SKILLS_CACHE });
+/** The skills extension for one request's server: new McpServer(info, { extensions: [skillsFor(tenant, runDb)] }). */
+export function skillsFor(tenant: TenantContext, runDb: DbRunner): SkillsExtension {
+  return new SkillsExtension({ source: skillSource(tenant, runDb), baseUri: `skill://${SKILL_PREFIX}/`, cacheHint: SKILLS_CACHE });
 }

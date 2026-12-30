@@ -34,9 +34,9 @@ describe("the sales tools", () => {
     const tools = message.result.tools as { name: string; annotations?: { readOnlyHint?: boolean } }[];
     expect(tools.map((t) => t.name).sort()).toEqual([
       "add_policy_document", "answer_business_question", "compare_designs", "create_order", "describe_schema", "find_products", "get_company_settings", "get_sales_summary",
-      "invite_member", "list_company_members", "list_my_companies", "list_orders", "open_order_form", "remove_member", "search_sales_policy", "update_company_settings",
+      "invite_member", "list_company_members", "list_my_companies", "list_orders", "open_order_form", "remove_member", "search_sales_policy", "update_company_playbook", "update_company_settings",
     ]);
-    const writes = ["add_policy_document", "create_order", "invite_member", "remove_member", "update_company_settings"];
+    const writes = ["add_policy_document", "create_order", "invite_member", "remove_member", "update_company_playbook", "update_company_settings"];
     for (const t of tools) expect(t.annotations?.readOnlyHint, t.name).toBe(!writes.includes(t.name));
   });
 
@@ -45,7 +45,7 @@ describe("the sales tools", () => {
     const { structuredContent, isError } = r;
     expect(isError).toBeFalsy();
     const byName = Object.fromEntries(structuredContent.tables.map((t: { table: string }) => [t.table, t]));
-    expect(Object.keys(byName).sort()).toEqual(["categories", "company_settings", "customers", "order_items", "orders", "policy_documents", "policy_passages", "products"]);
+    expect(Object.keys(byName).sort()).toEqual(["categories", "company_playbooks", "company_settings", "customers", "order_items", "orders", "policy_documents", "policy_passages", "products"]);
     expect(byName.order_items.primaryKey).toEqual(["org_id", "order_id", "product_id"]);
     expect(byName.orders.foreignKeys).toEqual([{ columns: ["org_id", "customer_id"], references: "customers" }]);
     expect(byName.orders.rows).toBe(166);
