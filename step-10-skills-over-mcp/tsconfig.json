@@ -1,0 +1,29 @@
+{
+  "compilerOptions": {
+    "target": "es2024",
+    "lib": [
+      "es2024"
+    ],
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "isolatedModules": true,
+    "strict": true,
+    "noEmit": true,
+    "skipLibCheck": true,
+    "types": [
+      "node",
+      "@cloudflare/vitest-plugin/types"
+    ],
+    "allowImportingTsExtensions": true
+  },
+  "include": [
+    "src",
+    "test",
+    "scripts",
+    "cloudflare.config.ts",
+    "vite.config.ts",
+    "vite.widgets.config.ts",
+    "vitest.config.ts",
+    ".cloudflare/types"
+  ]
+}

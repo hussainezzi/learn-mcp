@@ -1,0 +1,18 @@
+{
+  "about": "The fixed question set for search_sales_policy (book lesson 19.16). Six questions per company: five the policies answer, in a user's own words rather than the rule's, and one they don't. 'expect' is the file and line that must be in the top three, or 'abstain'. Line numbers count every line of the file in policies/<company>/.",
+  "questions": [
+    { "company": "distributor", "question": "Can I knock 12% off for a regular shop without asking my boss?", "expect": { "file": "discounts.md", "line": 6 } },
+    { "company": "distributor", "question": "A shop opened its sugar bag and now wants its money back. Is that allowed?", "expect": { "file": "returns.md", "line": 6 } },
+    { "company": "distributor", "question": "How long does a brand new shop have to pay cash before we give them credit?", "expect": { "file": "credit-terms.md", "line": 5 } },
+    { "company": "distributor", "question": "Are we allowed to give a discount on saffron?", "expect": { "file": "discounts.md", "line": 10 } },
+    { "company": "distributor", "question": "What happens if a customer leaves an invoice unpaid for two months?", "expect": { "file": "credit-terms.md", "line": 8 } },
+    { "company": "distributor", "question": "What time does the cricket match start tonight?", "expect": "abstain" },
+
+    { "company": "retailer", "question": "Can a store manager give 7% off on their own?", "expect": { "file": "discounts.md", "line": 6 } },
+    { "company": "retailer", "question": "Someone wants to return something but lost the receipt. Do they get cash?", "expect": { "file": "returns.md", "line": 9 } },
+    { "company": "retailer", "question": "How many days do business customers get to pay their bill?", "expect": { "file": "credit-terms.md", "line": 5 } },
+    { "company": "retailer", "question": "Can a shopper use their loyalty card on top of the Eid sale price?", "expect": { "file": "discounts.md", "line": 10 } },
+    { "company": "retailer", "question": "How quickly does a refund reach the shopper's card?", "expect": { "file": "returns.md", "line": 7 } },
+    { "company": "retailer", "question": "Write me a short poem about the sea.", "expect": "abstain" }
+  ]
+}
