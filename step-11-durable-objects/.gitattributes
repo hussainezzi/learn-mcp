@@ -1,0 +1,3 @@
+# Skill files are served byte for byte, and clients check each one against its sha256 digest:
+# keep them with LF line endings on every machine, so the bytes (and digests) never depend on the OS.
+src/skills/**/*.md text eol=lf

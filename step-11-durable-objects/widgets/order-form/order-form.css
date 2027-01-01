@@ -1,0 +1,8 @@
+.field { display: grid; gap: 4px; margin: 8px 0 12px; }
+.field span, legend { font-size: 13px; font-weight: 600; }
+select, input { font: inherit; color: var(--text); background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius); padding: 6px 8px; min-width: 0; }
+select:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.lines { border: 1px solid var(--border); border-radius: var(--radius); padding: 8px 10px 10px; margin: 0 0 12px; display: grid; gap: 8px; }
+.line { display: grid; grid-template-columns: 1fr 90px auto; gap: 8px; }
+.estimate { margin: 0 0 10px; }
+.primary { background: var(--accent); color: #fff; border-color: var(--accent); }

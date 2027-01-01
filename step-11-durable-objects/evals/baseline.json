@@ -1,0 +1,5 @@
+{
+  "about": "Scores the retrieval question set must not drop below. testEmbedder is checked in CI (test/retrieval-eval.test.ts); bge-m3 is the real model, from npm run eval:retrieval on 29 December 2026 at threshold 0.45.",
+  "testEmbedder": { "found": 4, "abstained": 2 },
+  "bge-m3": { "found": 9, "abstained": 2 }
+}
